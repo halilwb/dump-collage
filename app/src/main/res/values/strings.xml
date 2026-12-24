@@ -1,4 +1,7 @@
 <resources>
+    <string name="instagram" translatable="false">Instagram</string>
+    <string name="twitter" translatable="false">Twitter</string>
+    <string name="feed" translatable="false">Feed</string>
     <string name="new_collage">New collage</string>
     <string name="print_formats">For print</string>
     <string name="screen_formats">For screens</string>

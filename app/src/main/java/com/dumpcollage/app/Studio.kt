@@ -94,9 +94,7 @@ internal fun StudioHome(modifier: Modifier, draft: Draft?, resume: () -> Unit, c
                         shape = MaterialTheme.shapes.extraLarge, color = colors.tertiaryContainer,
                         contentColor = colors.onTertiaryContainer) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                                LayoutDiagram(Placement.Free, Modifier.aspectRatio(format.ratio))
-                            }
+                            Image(painterResource(R.drawable.dump_collage_logo), null, Modifier.size(38.dp))
                             Text(stringResource(format.label), style = MaterialTheme.typography.titleMedium)
                         }
                     }
@@ -112,8 +110,20 @@ internal fun StudioHome(modifier: Modifier, draft: Draft?, resume: () -> Unit, c
                         color = colors.surfaceContainerHigh) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-                                LayoutDiagram(Placement.Grid, Modifier.aspectRatio(format.ratio))
+                            Column(Modifier.widthIn(min = 52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                when (format) {
+                                    CanvasFormat.Story -> Icon(painterResource(R.drawable.ic_instagram), stringResource(R.string.instagram))
+                                    CanvasFormat.Square -> {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Icon(painterResource(R.drawable.ic_instagram), stringResource(R.string.instagram))
+                                            Icon(painterResource(R.drawable.ic_twitter), stringResource(R.string.twitter))
+                                        }
+                                        Text(stringResource(R.string.feed), style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    else -> Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+                                        LayoutDiagram(Placement.Grid, Modifier.aspectRatio(format.ratio))
+                                    }
+                                }
                             }
                             Column {
                                 Text(stringResource(format.label), style = MaterialTheme.typography.titleMedium)
