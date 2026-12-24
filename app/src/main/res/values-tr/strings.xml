@@ -1,4 +1,9 @@
 <resources>
+    <string name="undo">Geri al</string>
+    <string name="redo">Yinele</string>
+    <string name="swap">Takas</string>
+    <string name="swap_hint">Bir fotoğrafı diğer hücreye sürükle veya takas etmek için iki hücreye dokun.</string>
+    <string name="import_skipped">Bazı fotoğraflar açılamadığı için atlandı.</string>
     <string name="crop">Fotoğrafı kırp</string>
     <string name="crop_selected">%1$d. fotoğrafı kırp</string>
     <string name="apply_crop">Uygula</string>

@@ -103,5 +103,31 @@ class StudioNavigationTest {
         val restored = checkNotNull(store.read())
         check(restored.photos[0].tile == TileView())
         check(restored.photos[1].tile.zoom > 1f && restored.photos[1].tile.x < .5f)
+        val undo = studio.onNodeWithText(text(R.string.undo))
+        undo.performScrollTo().performClick()
+        undo.performClick()
+        studio.waitForIdle()
+        check(store.read()?.photos?.get(1)?.tile == TileView())
+    }
+
+    @Test fun swapDragCanBeUndoneAndRedoneWithoutChangingTheLayout() {
+        val store = DraftStore(studio.activity)
+        val original = Draft(CanvasFormat.Square, Placement.Row,
+            listOf(CanvasPhoto("file:///one.png"), CanvasPhoto("file:///two.png", tile = TileView(2f, .2f, .8f))))
+        store.save(original)
+        studio.activityRule.scenario.recreate()
+        studio.onNodeWithText(studio.activity.getString(R.string.resume_draft), substring = true).performClick()
+        fun tool(id: Int) = studio.onNodeWithText(studio.activity.getString(id)).performScrollTo().performClick()
+        tool(R.string.swap)
+        studio.onNodeWithTag("collage-canvas").performTouchInput {
+            swipe(Offset(width * .25f, center.y), Offset(width * .75f, center.y))
+        }
+        val swapped = original.copy(photos = original.photos.reversed())
+        studio.waitForIdle()
+        check(store.read() == swapped)
+        tool(R.string.undo)
+        check(store.read() == original)
+        tool(R.string.redo)
+        check(store.read() == swapped)
     }
 }

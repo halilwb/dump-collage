@@ -8,6 +8,37 @@ import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.Offset
+
+internal fun Modifier.swapTiles(draft: Draft, onHover: (Int) -> Unit, onTap: (Int) -> Unit,
+    onDrop: (Int, Int) -> Unit): Modifier = pointerInput(draft) {
+    fun tileAt(point: Offset): Int = draft.photos.indices.firstOrNull {
+        draft.frame(it).contains(point.x / size.width, point.y / size.height)
+    } ?: -1
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        val source = tileAt(down.position)
+        if (source < 0) return@awaitEachGesture
+        down.consume()
+        var dragged = false
+        try {
+            do {
+                val event = awaitPointerEvent()
+                if (event.changes.size != 1) return@awaitEachGesture
+                val pointer = event.changes.first()
+                dragged = dragged || (pointer.position - down.position).getDistance() > viewConfiguration.touchSlop
+                val target = tileAt(pointer.position)
+                onHover(target)
+                pointer.consume()
+                if (!pointer.pressed && target >= 0) {
+                    if (dragged) onDrop(source, target) else onTap(target)
+                }
+            } while (pointer.pressed)
+        } finally {
+            onHover(-1)
+        }
+    }
+}
 
 internal fun Modifier.editPhotos(placement: Placement, photos: List<String>, aspect: (String) -> Float?,
     draft: () -> Draft, select: (Int) -> Unit, tapped: (Int) -> Unit,

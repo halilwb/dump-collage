@@ -12,6 +12,8 @@ Dump Collage, baskı ve sosyal medya için bir Android kolaj editörüdür. Alt 
 
 Serbest düzende fotoğrafa dokunup **Fotoğrafı kırp** seçeneğini açın. Yatay ve dikey aralıklarla dört kenarı ayarlayın ve **Uygula**’ya dokunun. Şablonlarda doğrudan hücrede sürükleyebilir veya iki parmakla yakınlaştırabilirsiniz; komşu hücreler ve orijinal dosya değişmez.
 
+**Ekle** ile galeriden bir veya birden fazla fotoğraf seçebilirsiniz. Şablonlarda **Takas**’a dokunup fotoğrafı başka hücreye sürükleyin veya sırayla iki hücreye dokunun. **Geri al / Yinele**, toplu ekleme ve takas dahil son 30 düzenleme adımını destekler. Bir sürükleme veya yakınlaştırma tek adımdır. Geçmiş yeni kolaj başlatılana veya uygulama işlemi sonlanana kadar tutulur.
+
 ## Çalıştırma
 
 Projeyi Android Studio'da açıp Gradle senkronizasyonundan sonra `app` modülünü Android 6.0 veya üstü bir cihazda ya da emülatörde çalıştırın. Komut satırından debug APK oluşturmak için JDK 17 ve Android SDK Platform 35 kurulu ortamda `./gradlew assembleDebug` komutunu kullanın.

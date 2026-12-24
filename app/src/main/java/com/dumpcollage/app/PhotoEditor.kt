@@ -3,9 +3,11 @@ package com.dumpcollage.app
 import android.content.Intent
 import android.provider.DocumentsContract
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -54,12 +56,18 @@ import kotlinx.coroutines.launch
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> Unit, onBack: () -> Unit) {
+internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> Unit,
+    onContinuousChange: (Draft, Any) -> Unit, canUndo: Boolean, canRedo: Boolean,
+    undo: () -> Unit, redo: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val latest by rememberUpdatedState(draft)
     val photos = draft.photos
     val format = draft.format
     var active by rememberSaveable { mutableIntStateOf(0) }
+    var swapping by rememberSaveable { mutableStateOf(false) }
+    var swapSource by remember { mutableIntStateOf(-1) }
+    var swapHover by remember { mutableIntStateOf(-1) }
+    var gesture by remember { mutableStateOf(Any()) }
     val aspects = remember { mutableStateMapOf<String, Float>() }
     var showActions by rememberSaveable { mutableStateOf(false) }
     var cropping by rememberSaveable { mutableStateOf(false) }
@@ -67,7 +75,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
         val state = latest
         onChange(state.copy(photos = state.photos.toMutableList().apply { set(index, photo) }))
     }
-    var pickTarget by rememberSaveable { mutableStateOf(PickTarget.Add) }
+    var pickTarget by rememberSaveable { mutableStateOf(PickTarget.Replace) }
     var confirmRemoval by rememberSaveable { mutableStateOf(false) }
     var showBackground by rememberSaveable { mutableStateOf(false) }
     var showLayouts by remember { mutableStateOf(false) }
@@ -93,6 +101,24 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
     }
     val png = rememberLauncherForActivityResult(CreateDocument("image/png")) { write(it, false) }
     val pdf = rememberLauncherForActivityResult(CreateDocument("application/pdf")) { write(it, true) }
+    val addPicker = rememberLauncherForActivityResult(PickMultipleVisualMedia()) { uris ->
+        val state = latest
+        val updated = state.photos.toMutableList()
+        var skipped = false
+        for (uri in uris) {
+            try {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                updated.add(CanvasPhoto(uri.toString(), scale = if (updated.isEmpty()) 1f else .6f))
+            } catch (_: SecurityException) {
+                skipped = true
+            }
+        }
+        if (updated.size > state.photos.size) {
+            active = updated.lastIndex
+            onChange(state.copy(photos = updated))
+        }
+        if (skipped) Toast.makeText(context, R.string.import_skipped, Toast.LENGTH_LONG).show()
+    }
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
         if (uri != null) {
             try {
@@ -105,11 +131,8 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
             if (pickTarget == PickTarget.Background) {
                 onChange(draft.copy(background = draft.background.copy(uri = uri.toString())))
                 return@rememberLauncherForActivityResult
-            } else if (pickTarget == PickTarget.Replace) {
-                updated[active] = updated[active].copy(uri = uri.toString(), crop = PhotoCrop(), tile = TileView())
             } else {
-                updated.add(CanvasPhoto(uri.toString(), scale = if (updated.isEmpty()) 1f else 0.6f))
-                active = updated.lastIndex
+                updated[active] = updated[active].copy(uri = uri.toString(), crop = PhotoCrop(), tile = TileView())
             }
             onChange(draft.copy(photos = updated))
         }
@@ -133,9 +156,10 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
             }) { Text(stringResource(R.string.remove)) } })
     }
     if (showBackground) {
+        val group = remember { Any() }
         ModalBottomSheet(onDismissRequest = { showBackground = false }) {
             BackgroundControls(draft.background, draft.placement != Placement.Free,
-                update = { onChange(draft.copy(background = it)) }, choose = {
+                update = { onContinuousChange(draft.copy(background = it), group) }, choose = {
                     pickTarget = PickTarget.Background
                     showBackground = false
                     picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
@@ -143,8 +167,9 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
         }
     }
     if (showBorder) {
+        val group = remember { Any() }
         ModalBottomSheet(onDismissRequest = { showBorder = false }) {
-            BorderControls(draft.border) { onChange(draft.copy(border = it)) }
+            BorderControls(draft.border) { onContinuousChange(draft.copy(border = it), group) }
         }
     }
     if (showLayouts) {
@@ -175,6 +200,23 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                 }
             }
         }
+    }
+    fun finishSwap(from: Int, to: Int) {
+        val state = latest
+        if (from !in state.photos.indices || to !in state.photos.indices || from == to) return
+        val updated = state.photos.toMutableList()
+        java.util.Collections.swap(updated, from, to)
+        onChange(state.copy(photos = updated))
+        active = to
+        swapping = false
+        swapSource = -1
+        swapHover = -1
+    }
+    val swapMode = swapping && draft.placement != Placement.Free && photos.size >= 2
+    BackHandler(enabled = swapMode) {
+        swapping = false
+        swapSource = -1
+        swapHover = -1
     }
     Column(modifier) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
@@ -208,8 +250,16 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
         ) {
             Box(
                 Modifier.aspectRatio(format.ratio).testTag("collage-canvas").clipToBounds().background(Color(draft.background.color))
-                    .editPhotos(draft.placement, photos.map { it.uri }, { aspects[it] }, { latest },
-                        select = { active = it }, tapped = { showActions = true }, move = ::updatePhoto)
+                    .then(if (swapMode) Modifier.swapTiles(draft, onHover = { swapHover = it },
+                        onTap = { index ->
+                            if (swapSource >= 0 && swapSource != index) finishSwap(swapSource, index)
+                            else swapSource = index
+                        }, onDrop = ::finishSwap)
+                    else Modifier.editPhotos(draft.placement, photos.map { it.uri }, { aspects[it] }, { latest },
+                        select = { active = it; gesture = Any() }, tapped = { showActions = true }, move = { i, photo ->
+                            val state = latest
+                            onContinuousChange(state.copy(photos = state.photos.toMutableList().apply { set(i, photo) }), gesture)
+                        }))
             ) {
                 draft.background.uri?.let { uri ->
                     SubcomposeAsyncImage(model = uri, contentDescription = stringResource(R.string.background),
@@ -218,8 +268,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                 }
                 if (photos.isEmpty() && draft.background.uri == null) {
                     FilledTonalButton(modifier = Modifier.align(Alignment.Center), onClick = {
-                        pickTarget = PickTarget.Add
-                        picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+                        addPicker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
                     }) { Text(stringResource(R.string.add_photo)) }
                 }
                 photos.forEachIndexed { index, photo ->
@@ -242,7 +291,8 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                     SubcomposeAsyncImage(
                         model = photo.uri,
                         contentDescription = stringResource(R.string.photo_number, index + 1),
-                        modifier = placement,
+                        modifier = if (swapMode && (index == swapSource || index == swapHover))
+                            placement.border(3.dp, MaterialTheme.colorScheme.primary) else placement,
                         contentScale = if (free) ContentScale.Fit else ContentScale.Crop,
                         success = {
                             val imagePainter = painter
@@ -278,6 +328,9 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                 }
             }
         }
+        if (swapMode) {
+            Text(stringResource(R.string.swap_hint), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.labelMedium)
+        }
         if (photos.isNotEmpty()) {
             if (showActions && selected != null) {
                 if (draft.placement == Placement.Free) {
@@ -295,7 +348,13 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                     val shape = RoundedCornerShape(8.dp)
                     AsyncImage(model = photo.uri, contentDescription = stringResource(R.string.photo_number, index + 1),
                         contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(shape)
-                            .selectable(selected = active == index, onClick = { active = index; showActions = true })
+                            .selectable(selected = active == index, onClick = {
+                                if (swapMode && swapSource >= 0 && swapSource != index) finishSwap(swapSource, index)
+                                else {
+                                    active = index
+                                    if (swapMode) swapSource = index else showActions = true
+                                }
+                            })
                             .border(2.dp, if (active == index) MaterialTheme.colorScheme.primary else Color.Transparent, shape)
                     )
                 }
@@ -305,12 +364,23 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
             HorizontalFloatingToolbar(expanded = true, contentPadding = PaddingValues(horizontal = 4.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState())) {
                     EditorTool(stringResource(R.string.add_short), onClick = {
-                        pickTarget = PickTarget.Add
-                        picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+                        addPicker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
                     }) { Icon(Icons.Default.Add, null) }
                     EditorTool(stringResource(R.string.layouts), onClick = { showLayouts = true }) {
                         LayoutDiagram(draft.placement, Modifier.size(24.dp))
                     }
+                    EditorTool(stringResource(if (swapMode) android.R.string.cancel else R.string.swap),
+                        enabled = draft.placement != Placement.Free && photos.size >= 2, onClick = {
+                            swapping = !swapMode
+                            swapSource = -1
+                            swapHover = -1
+                        }) { Text("⇄") }
+                    EditorTool(stringResource(R.string.undo), enabled = canUndo && !exporting, onClick = {
+                        active = 0; swapping = false; showActions = false; undo()
+                    }) { Text("↶") }
+                    EditorTool(stringResource(R.string.redo), enabled = canRedo && !exporting, onClick = {
+                        active = 0; swapping = false; showActions = false; redo()
+                    }) { Text("↷") }
                     EditorTool(stringResource(R.string.photo_border), onClick = { showBorder = true }) {
                         Spacer(Modifier.size(24.dp).border(3.dp, LocalContentColor.current))
                     }
@@ -330,7 +400,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
     }
 }
 
-private enum class PickTarget { Add, Replace, Background }
+private enum class PickTarget { Replace, Background }
 
 @Composable
 private fun EditorTool(label: String, enabled: Boolean = true, onClick: () -> Unit, icon: @Composable () -> Unit) {

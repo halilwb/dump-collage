@@ -1,4 +1,9 @@
 <resources>
+    <string name="undo">Undo</string>
+    <string name="redo">Redo</string>
+    <string name="swap">Swap</string>
+    <string name="swap_hint">Drag a photo onto another cell, or tap two cells to swap.</string>
+    <string name="import_skipped">Some photos could not be opened and were skipped.</string>
     <string name="crop">Crop photo</string>
     <string name="crop_selected">Crop photo %1$d</string>
     <string name="apply_crop">Apply</string>

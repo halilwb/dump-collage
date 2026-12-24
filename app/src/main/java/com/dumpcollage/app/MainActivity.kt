@@ -2,6 +2,7 @@ package com.dumpcollage.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.viewModels
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,38 +15,50 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 
 class MainActivity : ComponentActivity() {
+    private val history by viewModels<DraftHistory>()
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { StudioTheme { CollageApp() } }
+        setContent { StudioTheme { CollageApp(history) } }
     }
 }
 
 @Composable
-private fun CollageApp() {
+private fun CollageApp(history: DraftHistory) {
     val context = LocalContext.current
     val store = remember { DraftStore(context) }
     var draft by remember { mutableStateOf(store.read()) }
     var editing by rememberSaveable { mutableStateOf(false) }
     var pending by rememberSaveable { mutableStateOf<CanvasFormat?>(null) }
-    fun save(value: Draft) {
-        val previous = draft
+    fun persist(value: Draft) {
         draft = value
         store.save(value)
-        if (previous != null && (previous.photos !== value.photos || previous.background.uri != value.background.uri)) {
-            val removed = previous.imageUris() - value.imageUris()
-            for (uri in removed) {
+    }
+    fun pruneGrants() {
+        val retained = history.retainedUris(draft)
+        for (grant in context.contentResolver.persistedUriPermissions) {
+            if (grant.uri.toString() !in retained) {
                 try {
                     context.contentResolver.releasePersistableUriPermission(
-                        android.net.Uri.parse(uri), android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        grant.uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 } catch (_: SecurityException) {
                     // The provider may already have revoked this grant.
                 }
             }
         }
     }
+    LaunchedEffect(Unit) { pruneGrants() }
+    fun edit(value: Draft, group: Any?) {
+        val previous = draft ?: return
+        if (previous == value) return
+        val discarded = history.record(previous, group)
+        persist(value)
+        if (discarded) pruneGrants()
+    }
     fun start(format: CanvasFormat) {
-        save(Draft(format, Placement.Free, emptyList()))
+        history.clear()
+        persist(Draft(format, Placement.Free, emptyList()))
+        pruneGrants()
         editing = true
         pending = null
     }
@@ -63,7 +76,11 @@ private fun CollageApp() {
                 if (current == null || (current.photos.isEmpty() && current.background == CanvasBackground())) start(option) else pending = option
             }
         } else {
-            PhotoEditor(current, content, onChange = ::save, onBack = { editing = false })
+            PhotoEditor(current, content, onChange = { edit(it, null) }, onContinuousChange = ::edit,
+                canUndo = history.canUndo, canRedo = history.canRedo,
+                undo = { draft?.let { if (history.canUndo) persist(history.undo(it)) } },
+                redo = { draft?.let { if (history.canRedo) persist(history.redo(it)) } },
+                onBack = { editing = false })
         }
     }
 }
