@@ -8,6 +8,18 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.ui.draw.clip
+import coil.compose.AsyncImage
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -32,6 +44,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val latest by rememberUpdatedState(draft)
@@ -79,23 +92,30 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
             onChange(draft.copy(photos = updated))
         }
     }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-            Box {
-                TextButton(onClick = { showLayouts = true }) {
-                    Text(stringResource(R.string.layout_choice, stringResource(draft.placement.label)))
-                }
-                DropdownMenu(showLayouts, { showLayouts = false }) {
-                    Placement.entries.forEach { mode ->
-                        DropdownMenuItem(text = { Text(stringResource(mode.label)) }, onClick = {
-                            onChange(draft.copy(placement = mode))
-                            showLayouts = false
-                        })
-                    }
+    if (showLayouts) {
+        ModalBottomSheet(onDismissRequest = { showLayouts = false }) {
+            Text(stringResource(R.string.layouts), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleLarge)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Placement.entries.forEach { mode ->
+                    FilterChip(selected = draft.placement == mode, onClick = {
+                        onChange(draft.copy(placement = mode))
+                        showLayouts = false
+                    }, label = {
+                        Column(Modifier.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            LayoutDiagram(mode, Modifier.size(32.dp))
+                            Text(stringResource(mode.label))
+                        }
+                    })
                 }
             }
+        }
+    }
+    Column(modifier) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
+            Text(stringResource(format.label), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             Box {
-                TextButton(enabled = photos.isNotEmpty() && !exporting, onClick = { showExport = true }) {
+                Button(enabled = photos.isNotEmpty() && !exporting, onClick = { showExport = true }) {
                     Text(stringResource(if (exporting) R.string.saving else R.string.export_file))
                 }
                 DropdownMenu(showExport, { showExport = false }) {
@@ -110,12 +130,8 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                 }
             }
         }
-        Text(stringResource(format.label), style = MaterialTheme.typography.titleMedium)
-        if (draft.placement == Placement.Free && photos.isNotEmpty()) {
-            Text(stringResource(R.string.gesture_hint), style = MaterialTheme.typography.bodySmall)
-        }
         Box(
-            Modifier.fillMaxWidth().weight(1f).background(MaterialTheme.colorScheme.surfaceVariant).padding(8.dp),
+            Modifier.fillMaxWidth().weight(1f).background(Color(0xFF101014)).padding(12.dp),
             contentAlignment = Alignment.Center
         ) {
             Box(
@@ -139,6 +155,12 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                         }
                     }
             ) {
+                if (photos.isEmpty()) {
+                    FilledTonalButton(modifier = Modifier.align(Alignment.Center), onClick = {
+                        replace = false
+                        picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+                    }) { Text(stringResource(R.string.add_photo)) }
+                }
                 photos.forEachIndexed { index, photo ->
                     val frame = draft.placement.frame(photo, index, photos.size)
                     val free = draft.placement == Placement.Free
@@ -170,29 +192,44 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                 }
             }
         }
-        if (photos.size > 1) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                photos.indices.forEach { index ->
-                    FilterChip(
-                        selected = index == active,
-                        onClick = { active = index },
-                        label = { Text(stringResource(R.string.photo_number, index + 1)) }
+        if (photos.isNotEmpty()) {
+            val strip = rememberLazyListState()
+            LaunchedEffect(active) { strip.animateScrollToItem(active) }
+            LazyRow(state = strip, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                itemsIndexed(photos) { index, photo ->
+                    val shape = RoundedCornerShape(8.dp)
+                    AsyncImage(model = photo.uri, contentDescription = stringResource(R.string.photo_number, index + 1),
+                        contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(shape)
+                            .selectable(selected = active == index, onClick = { active = index })
+                            .border(2.dp, if (active == index) MaterialTheme.colorScheme.primary else Color.Transparent, shape)
                     )
                 }
             }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = {
-                replace = false
-                picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
-            }) { Text(stringResource(R.string.add_photo)) }
-            if (photos.isNotEmpty()) {
-                OutlinedButton(onClick = {
+        Surface(color = MaterialTheme.colorScheme.surface) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                EditorTool(stringResource(R.string.add_photo), onClick = {
+                    replace = false
+                    picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+                }) { Icon(Icons.Default.Add, null) }
+                EditorTool(stringResource(R.string.layouts), onClick = { showLayouts = true }) {
+                    LayoutDiagram(draft.placement, Modifier.size(24.dp))
+                }
+                EditorTool(stringResource(R.string.change_photo), enabled = photos.isNotEmpty(), onClick = {
                     replace = true
                     picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
-                }) { Text(stringResource(R.string.change_photo)) }
+                }) { Icon(Icons.Default.Edit, null) }
             }
-            TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
+        }
+    }
+}
+
+@Composable
+private fun EditorTool(label: String, enabled: Boolean = true, onClick: () -> Unit, icon: @Composable () -> Unit) {
+    TextButton(onClick = onClick, enabled = enabled) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            icon()
+            Text(label, style = MaterialTheme.typography.labelMedium)
         }
     }
 }

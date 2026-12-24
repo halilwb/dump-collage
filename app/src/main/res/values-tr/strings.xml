@@ -1,4 +1,5 @@
 <resources>
+    <string name="layouts">Yerleşim</string>
     <string name="replace_draft">Kayıtlı kolajın yerine yenisi başlatılsın mı?</string>
     <string name="start_new">Yeni kolaj başlat</string>
     <string name="resume_draft">Son kolaja devam et</string>

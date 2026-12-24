@@ -5,22 +5,20 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent { MaterialTheme { CollageApp() } }
+        enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        setContent { MaterialTheme(colorScheme = studioColors) { CollageApp() } }
     }
 }
 
@@ -60,21 +58,10 @@ private fun CollageApp() {
     BackHandler(enabled = editing) { editing = false }
     Scaffold { insets ->
         val current = draft
-        val content = Modifier.fillMaxSize().padding(insets).padding(20.dp)
+        val content = Modifier.fillMaxSize().padding(insets)
         if (!editing || current == null) {
-            Column(content.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge)
-                if (current != null) {
-                    Button(onClick = { editing = true }) { Text(stringResource(R.string.resume_draft)) }
-                }
-                Text(stringResource(R.string.choose_canvas), style = MaterialTheme.typography.titleMedium)
-                CanvasFormat.entries.forEach { option ->
-                    OutlinedButton(onClick = {
-                        if (current?.photos.isNullOrEmpty()) start(option) else pending = option
-                    }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(option.label))
-                    }
-                }
+            StudioHome(content, current, resume = { editing = true }) { option ->
+                if (current?.photos.isNullOrEmpty()) start(option) else pending = option
             }
         } else {
             PhotoEditor(current, content, onChange = ::save, onBack = { editing = false })

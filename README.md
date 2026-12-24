@@ -1,6 +1,6 @@
 # Dump Collage
 
-Dump Collage, baskı ve sosyal medya için bir Android kolaj editörüdür. **Yerleşim** menüsünden serbest, yan yana, alt alta veya ızgara düzenini seçebilirsiniz. Şablonlar eklenen fotoğrafları sırayla hücrelere yerleştirir ve ortadan kırpar. Serbest düzende numarası seçilen fotoğraf tek parmakla taşınır ve iki parmakla ölçeklenir.
+Dump Collage, baskı ve sosyal medya için bir Android kolaj editörüdür. Alt araç çubuğundaki **Yerleşim** panelinden serbest, yan yana, alt alta veya ızgara düzenini seçebilirsiniz. Şablonlar eklenen fotoğrafları sırayla hücrelere yerleştirir ve ortadan kırpar. Serbest düzende küçük önizlemesine dokunarak seçtiğiniz fotoğrafı tek parmakla taşıyabilir ve iki parmakla ölçekleyebilirsiniz.
 
 **Dışa aktar** menüsünden dikey/yatay A4 için tek sayfalık PDF veya 300 ppi PNG (2480 × 3508 px veya tersi) kaydedebilirsiniz. Sosyal medya çıktıları PNG olarak kaydedilir: hikâye 1080 × 1920, kare 1080 × 1080, geniş 1920 × 1080 px. Son kolaj cihazda otomatik saklanır; ana ekrandan devam edebilir veya yeni bir tuval seçebilirsiniz.
 

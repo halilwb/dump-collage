@@ -1,4 +1,5 @@
 <resources>
+    <string name="layouts">Layout</string>
     <string name="replace_draft">Replace the saved collage with a new one?</string>
     <string name="start_new">Start new collage</string>
     <string name="resume_draft">Resume last collage</string>
