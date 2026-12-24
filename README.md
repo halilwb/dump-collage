@@ -18,6 +18,8 @@ Serbest düzende fotoğrafa dokunup **Fotoğrafı kırp** seçeneğini açın. Y
 
 Küçük önizlemeye **uzun basınca** o fotoğraf için kaldırma onayı açılır; yanlışlıkla silinen fotoğraf **Geri al** ile yerine döner.
 
+**Pul · A4** tuvali, 2,1 × 2,5 cm delgeçle basılmak üzere A4 sayfasına sabit **6 × 8 = 48** hücre yerleştirir. Her fotoğraf hücresi 26 × 30 mm, hücre arası boşluk 5 mm’dir; sayfa kenarlarında yanlarda 14,5 mm, üst ve altta 11 mm pay kalır. Editörde her dolu hücrenin ortasında 21 × 25 mm’lik delgeç penceresi kesikli kılavuzla gösterilir; kılavuzlar çıktıya basılmaz. Fotoğraflar sırayla boş hücrelere yerleşir, hücre içinde sürüklenip yakınlaştırılabilir. 48 fotoğraf dolunca ekleme kapanır. Çıktı A4 PDF veya 300 ppi PNG (2480 × 3508 px) olarak alınır.
+
 ## Çalıştırma
 
 Projeyi Android Studio'da açıp Gradle senkronizasyonundan sonra `app` modülünü Android 6.0 veya üstü bir cihazda ya da emülatörde çalıştırın. Komut satırından debug APK oluşturmak için JDK 17 ve Android SDK Platform 35 kurulu ortamda `./gradlew assembleDebug` komutunu kullanın.

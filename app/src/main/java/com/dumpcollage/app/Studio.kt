@@ -96,7 +96,7 @@ internal fun StudioHome(modifier: Modifier, draft: Draft?, resume: () -> Unit, c
             }
             Text(stringResource(R.string.print_formats), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                CanvasFormat.entries.filter { it.print }.forEach { format ->
+                CanvasFormat.entries.filter { it.print && it != CanvasFormat.StampA4 }.forEach { format ->
                     Surface(onClick = { choose(format) }, modifier = Modifier.weight(1f),
                         shape = MaterialTheme.shapes.extraLarge, color = colors.tertiaryContainer,
                         contentColor = colors.onTertiaryContainer) {
@@ -109,6 +109,19 @@ internal fun StudioHome(modifier: Modifier, draft: Draft?, resume: () -> Unit, c
                             }
                             Text(stringResource(format.label), style = MaterialTheme.typography.titleMedium)
                         }
+                    }
+                }
+            }
+            Surface(onClick = { choose(CanvasFormat.StampA4) }, modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.extraLarge, color = colors.tertiaryContainer,
+                contentColor = colors.onTertiaryContainer) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Image(painterResource(R.drawable.ic_stamp), null, Modifier.size(42.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(CanvasFormat.StampA4.label), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.stamp_details), style = MaterialTheme.typography.bodySmall,
+                            color = colors.onTertiaryContainer.copy(alpha = .78f))
                     }
                 }
             }

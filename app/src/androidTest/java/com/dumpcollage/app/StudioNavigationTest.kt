@@ -141,6 +141,30 @@ class StudioNavigationTest {
         check(second.drawOrder().last() == 0)
     }
 
+    @Test fun stampCardOpensFixedGuidesWithoutLayoutOrBackgroundTools() {
+        fun text(id: Int) = studio.activity.getString(id)
+        studio.onNodeWithText(text(R.string.stamp_a4)).performScrollTo().performClick()
+        if (studio.onAllNodesWithText(text(R.string.start_new)).fetchSemanticsNodes().isNotEmpty()) {
+            studio.onNodeWithText(text(R.string.start_new)).performClick()
+        }
+        studio.onNodeWithTag("stamp-guides").assertIsDisplayed()
+        val draft = checkNotNull(DraftStore(studio.activity).read())
+        check(draft.format == CanvasFormat.StampA4 && draft.placement == Placement.Stamp)
+        check(studio.onAllNodesWithText(text(R.string.layouts)).fetchSemanticsNodes().isEmpty())
+        check(studio.onAllNodesWithText(text(R.string.background)).fetchSemanticsNodes().isEmpty())
+        check(studio.onAllNodesWithText(text(R.string.photo_border)).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test fun stampSheetDisablesAddingAfterFortyEightPhotos() {
+        val store = DraftStore(studio.activity)
+        store.save(Draft(CanvasFormat.StampA4, Placement.Stamp,
+            List(StampLayout.CAPACITY) { CanvasPhoto("file:///stamp-$it.png") }))
+        studio.activityRule.scenario.recreate()
+        studio.onNodeWithText(studio.activity.getString(R.string.resume_draft), substring = true).performClick()
+        studio.onNodeWithText(studio.activity.getString(R.string.add_short)).assertIsNotEnabled()
+        check(store.read()?.photos?.size == StampLayout.CAPACITY)
+    }
+
     @Test fun longPressThumbnailAsksToRemoveAndUndoRestoresIt() {
         val store = DraftStore(studio.activity)
         val draft = Draft(CanvasFormat.Square, Placement.Grid,

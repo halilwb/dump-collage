@@ -57,7 +57,8 @@ private fun CollageApp(history: DraftHistory) {
     }
     fun start(format: CanvasFormat) {
         history.clear()
-        persist(Draft(format, Placement.Free, emptyList()))
+        val placement = if (format == CanvasFormat.StampA4) Placement.Stamp else Placement.Free
+        persist(Draft(format, placement, emptyList()))
         pruneGrants()
         editing = true
         pending = null

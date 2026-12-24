@@ -31,7 +31,7 @@ internal suspend fun exportCollage(context: Context, draft: Draft, pdf: Boolean,
             require(format.print)
             val doc = PdfDocument()
             try {
-                val portrait = format == CanvasFormat.A4Portrait
+                val portrait = format.height > format.width
                 val width = if (portrait) 595 else 842
                 val height = if (portrait) 842 else 595
                 val page = doc.startPage(PdfDocument.PageInfo.Builder(width, height, 1).create())

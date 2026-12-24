@@ -11,6 +11,7 @@ import org.json.JSONObject
 internal enum class CanvasFormat(val label: Int, val width: Int, val height: Int, val print: Boolean = false) {
     A4Portrait(R.string.a4_portrait, 2480, 3508, true),
     A4Landscape(R.string.a4_landscape, 3508, 2480, true),
+    StampA4(R.string.stamp_a4, 2480, 3508, true),
     Story(R.string.story, 1080, 1920),
     Square(R.string.square, 1080, 1080),
     Wide(R.string.wide, 1920, 1080);
@@ -42,9 +43,11 @@ internal data class GridFrame(val left: Float = 0f, val top: Float = 0f, val rig
 
 internal enum class Placement(val label: Int) {
     Free(R.string.free), Row(R.string.side_by_side), Column(R.string.stacked), Grid(R.string.grid),
-    LeadLeft(R.string.lead_left), LeadTop(R.string.lead_top), Filmstrip(R.string.filmstrip), RandomTiles(R.string.random_layout);
+    LeadLeft(R.string.lead_left), LeadTop(R.string.lead_top), Filmstrip(R.string.filmstrip), RandomTiles(R.string.random_layout),
+    Stamp(R.string.stamp_layout);
 
     fun frame(photo: CanvasPhoto, index: Int, count: Int, seed: Int = 0): RectF {
+        if (this == Stamp) return StampLayout.cell(index)
         if (this == Free) {
             val half = photo.scale / 2
             return RectF(photo.centerX - half, photo.centerY - half, photo.centerX + half, photo.centerY + half)
@@ -118,7 +121,7 @@ internal data class Draft(val format: CanvasFormat, val placement: Placement, va
     fun frame(index: Int): RectF {
         val rect = if (placement == Placement.Grid) gridRawFrame(index)
         else placement.frame(photos[index], index, photos.size, seed)
-        if (placement != Placement.Free) {
+        if (placement != Placement.Free && placement != Placement.Stamp) {
             val inset = background.spacing / 200f
             rect.inset(minOf(inset, rect.width() / 4), minOf(inset, rect.height() / 4))
         }

@@ -1,4 +1,10 @@
 <resources>
+    <string name="stamp_a4">Pul · A4</string>
+    <string name="stamp_details">48 pul · 6 × 8 · 26 × 30 mm</string>
+    <string name="stamp_layout">Pul düzeni</string>
+    <string name="stamp_count">%1$d / %2$d pul</string>
+    <string name="stamp_full">Bu A4 sayfasına 48 pul sığar; fazla fotoğraflar eklenmedi.</string>
+    <string name="stamp_gesture">Her hücre 26 × 30 mm; kesikli çerçeve 21 × 25 mm delgeç penceresi. Fotoğrafı sürükleyip iki parmakla yakınlaştır.</string>
     <string name="grid_edge_hint">Izgara: %1$d. fotoğrafı tek başına boyutlandırmak için kenarındaki beyaz tutamacı sürükle. Büyüyen fotoğraf komşusunun üzerine çıkar.</string>
     <string name="undo">Geri al</string>
     <string name="redo">Yinele</string>

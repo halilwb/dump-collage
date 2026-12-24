@@ -33,7 +33,7 @@ class CollageOutputTest {
         val red = photo(Color.RED)
         val blue = photo(Color.BLUE).copy(centerX = 0.75f, scale = 0.5f)
         val output = File(context.cacheDir, "test.png")
-        for (placement in Placement.entries) {
+        for (placement in Placement.entries.filter { it != Placement.Stamp }) {
             val draft = Draft(CanvasFormat.Square, placement, listOf(red, blue))
             exportCollage(context, draft, false, Uri.fromFile(output))
             val bitmap = BitmapFactory.decodeFile(output.path)
@@ -96,6 +96,47 @@ class CollageOutputTest {
         assertEquals(Color.BLUE, bitmap.getPixel(270, 864))
         assertEquals(Color.YELLOW, bitmap.getPixel(972, 864))
         bitmap.recycle()
+    }
+
+    @Test fun stampPageFitsFortyEightCellsWithPunchGuidesAndWhiteGaps() = runBlocking {
+        assertEquals(48, StampLayout.CAPACITY)
+        assertEquals(android.graphics.RectF(14.5f / 210f, 11f / 297f, 40.5f / 210f, 41f / 297f), StampLayout.cell(0))
+        assertEquals(android.graphics.RectF(17f / 210f, 13.5f / 297f, 38f / 210f, 38.5f / 297f), StampLayout.punchWindow(0))
+        val last = StampLayout.cell(47)
+        assertEquals(195.5f / 210f, last.right, .0001f)
+        assertEquals(286f / 297f, last.bottom, .0001f)
+        val draft = Draft(CanvasFormat.StampA4, Placement.Stamp, listOf(photo(Color.RED), photo(Color.GREEN)))
+        DraftStore(context).save(draft)
+        val restored = checkNotNull(DraftStore(context).read())
+        assertEquals(draft, restored)
+        val output = File(context.cacheDir, "stamps.png")
+        exportCollage(context, restored, false, Uri.fromFile(output))
+        val bitmap = BitmapFactory.decodeFile(output.path)
+        assertEquals(2480, bitmap.width)
+        assertEquals(3508, bitmap.height)
+        fun x(mm: Float) = (mm / 210f * 2480).toInt()
+        fun y(mm: Float) = (mm / 297f * 3508).toInt()
+        assertEquals(Color.RED, bitmap.getPixel(x(27.5f), y(26f)))
+        assertEquals(Color.GREEN, bitmap.getPixel(x(58.5f), y(26f)))
+        assertEquals(Color.WHITE, bitmap.getPixel(x(43f), y(26f)))
+        assertEquals(Color.WHITE, bitmap.getPixel(x(7f), y(26f)))
+        assertEquals(Color.WHITE, bitmap.getPixel(x(27.5f), y(43.5f)))
+        assertEquals(Color.WHITE, bitmap.getPixel(x(27.5f), y(61f)))
+        bitmap.recycle()
+        val pdf = File(context.cacheDir, "stamps.pdf")
+        exportCollage(context, restored, true, Uri.fromFile(pdf))
+        PdfRenderer(ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY)).use { renderer ->
+            assertEquals(1, renderer.pageCount)
+            renderer.openPage(0).use { page ->
+                assertEquals(595, page.width)
+                assertEquals(842, page.height)
+                val rendered = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
+                page.render(rendered, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                assertPdfColor(Color.RED, rendered.getPixel((27.5f / 210f * page.width).toInt(), (26f / 297f * page.height).toInt()))
+                assertPdfColor(Color.GREEN, rendered.getPixel((58.5f / 210f * page.width).toInt(), (26f / 297f * page.height).toInt()))
+                rendered.recycle()
+            }
+        }
     }
 
     @Test fun randomLayoutAndBackgroundSurviveRestoreAndExport() = runBlocking {

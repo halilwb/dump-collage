@@ -66,6 +66,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
     val latest by rememberUpdatedState(draft)
     val photos = draft.photos
     val format = draft.format
+    val stamp = format == CanvasFormat.StampA4
     var active by rememberSaveable { mutableIntStateOf(0) }
     var swapping by rememberSaveable { mutableStateOf(false) }
     var swapSource by remember { mutableIntStateOf(-1) }
@@ -108,8 +109,14 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
     val addPicker = rememberLauncherForActivityResult(PickMultipleVisualMedia()) { uris ->
         val state = latest
         val updated = state.photos.toMutableList()
+        val capacity = if (state.format == CanvasFormat.StampA4) StampLayout.CAPACITY else Int.MAX_VALUE
         var skipped = false
+        var full = false
         for (uri in uris) {
+            if (updated.size >= capacity) {
+                full = true
+                break
+            }
             try {
                 context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 updated.add(CanvasPhoto(uri.toString(), scale = if (updated.isEmpty()) 1f else .6f))
@@ -121,6 +128,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
             active = updated.lastIndex
             onChange(state.copy(photos = updated, gridFrames = emptyList(), gridOrder = emptyList()))
         }
+        if (full) Toast.makeText(context, R.string.stamp_full, Toast.LENGTH_LONG).show()
         if (skipped) Toast.makeText(context, R.string.import_skipped, Toast.LENGTH_LONG).show()
     }
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
@@ -180,7 +188,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
         ModalBottomSheet(onDismissRequest = { showLayouts = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             Text(stringResource(R.string.layouts), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleLarge)
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Placement.entries.chunked(2).forEach { pair ->
+                Placement.entries.filter { it != Placement.Stamp }.chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         pair.forEach { mode ->
                             val selected = draft.placement == mode
@@ -228,7 +236,8 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
             FilledTonalIconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
             Column(Modifier.weight(1f)) {
                 Text(stringResource(format.label), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(draft.placement.label), style = MaterialTheme.typography.labelMedium,
+                Text(if (stamp) stringResource(R.string.stamp_count, photos.size, StampLayout.CAPACITY)
+                else stringResource(draft.placement.label), style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Box {
@@ -336,7 +345,8 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                         )
                     }
                 }
-                if (!swapMode) GridHandles(draft, active, gridActive, Modifier.matchParentSize())
+                if (stamp) StampOverlay(draft, active, Modifier.matchParentSize())
+                if (!swapMode && !stamp) GridHandles(draft, active, gridActive, Modifier.matchParentSize())
             }
         }
         if (swapMode) {
@@ -349,6 +359,9 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                         modifier = Modifier.padding(horizontal = 12.dp)) {
                         Text(stringResource(R.string.crop_selected, active + 1))
                     }
+                } else if (stamp) {
+                    Text(stringResource(R.string.stamp_gesture), Modifier.padding(horizontal = 12.dp),
+                        style = MaterialTheme.typography.labelMedium)
                 } else {
                     val gridHint = draft.placement == Placement.Grid && photos.size > 1
                     Text(stringResource(if (gridHint) R.string.grid_edge_hint else R.string.tile_gesture, active + 1),
@@ -387,10 +400,11 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
         Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
             HorizontalFloatingToolbar(expanded = true, contentPadding = PaddingValues(horizontal = 4.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState())) {
-                    EditorTool(stringResource(R.string.add_short), onClick = {
+                    EditorTool(stringResource(R.string.add_short),
+                        enabled = !stamp || photos.size < StampLayout.CAPACITY, onClick = {
                         addPicker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
                     }) { Icon(Icons.Default.Add, null) }
-                    EditorTool(stringResource(R.string.layouts), onClick = { showLayouts = true }) {
+                    if (!stamp) EditorTool(stringResource(R.string.layouts), onClick = { showLayouts = true }) {
                         LayoutDiagram(draft.placement, Modifier.size(24.dp))
                     }
                     EditorTool(stringResource(if (swapMode) android.R.string.cancel else R.string.swap),
@@ -405,14 +419,14 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                     EditorTool(stringResource(R.string.redo), enabled = canRedo && !exporting, onClick = {
                         active = 0; swapping = false; showActions = false; redo()
                     }) { Text("↷") }
-                    EditorTool(stringResource(R.string.photo_border), onClick = { showBorder = true }) {
+                    if (!stamp) EditorTool(stringResource(R.string.photo_border), onClick = { showBorder = true }) {
                         Spacer(Modifier.size(24.dp).border(3.dp, LocalContentColor.current))
                     }
                     EditorTool(stringResource(R.string.replace_short), enabled = photos.isNotEmpty(), onClick = {
                         pickTarget = PickTarget.Replace
                         picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
                     }) { Icon(Icons.Default.Edit, null) }
-                    EditorTool(stringResource(R.string.background), onClick = { showBackground = true }) {
+                    if (!stamp) EditorTool(stringResource(R.string.background), onClick = { showBackground = true }) {
                         Icon(Icons.Default.Settings, null)
                     }
                     EditorTool(stringResource(R.string.remove), enabled = photos.isNotEmpty(), onClick = { confirmRemoval = true }) {

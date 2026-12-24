@@ -1,4 +1,10 @@
 <resources>
+    <string name="stamp_a4">Stamp · A4</string>
+    <string name="stamp_details">48 stamps · 6 × 8 · 26 × 30 mm</string>
+    <string name="stamp_layout">Stamp grid</string>
+    <string name="stamp_count">%1$d / %2$d stamps</string>
+    <string name="stamp_full">This A4 sheet holds 48 stamps; extra photos were not added.</string>
+    <string name="stamp_gesture">Each cell is 26 × 30 mm; the dashed guide is the 21 × 25 mm punch window. Drag or pinch a photo to frame it.</string>
     <string name="grid_edge_hint">Grid: drag a white handle on photo %1$d to resize it on its own. Enlarged photos overlap their neighbours.</string>
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>
