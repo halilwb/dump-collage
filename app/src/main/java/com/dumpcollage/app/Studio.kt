@@ -43,6 +43,13 @@ internal fun LayoutDiagram(mode: Placement, modifier: Modifier) {
     Canvas(modifier) {
         val line = 2.dp.toPx()
         drawRect(ink, Offset(line / 2, line / 2), Size(size.width - line, size.height - line), style = Stroke(line))
+        if (mode in listOf(Placement.LeadLeft, Placement.LeadTop, Placement.Filmstrip, Placement.RandomTiles)) {
+            for (index in 0..3) {
+                val cell = mode.frame(CanvasPhoto(""), index, 4)
+                drawRect(ink, Offset(cell.left * size.width, cell.top * size.height),
+                    Size(cell.width() * size.width, cell.height() * size.height), style = Stroke(line))
+            }
+        }
         if (mode == Placement.Grid || mode == Placement.Row)
             drawLine(ink, Offset(center.x, 0f), Offset(center.x, size.height), line)
         if (mode == Placement.Grid || mode == Placement.Column)

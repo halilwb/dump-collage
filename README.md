@@ -6,6 +6,10 @@ Dump Collage, baskı ve sosyal medya için bir Android kolaj editörüdür. Alt 
 
 **Kenarlık** aracında tüm fotoğrafların kenarlık kalınlığını kısa kenarlarının %0–10’u arasında ayarlayabilir, paletten renk seçebilir veya `#RRGGBB` kodu girebilirsiniz. %0 kenarlığı kapatır. Kenarlık taslak, PDF ve PNG ile korunur.
 
+**Yerleşim** panelinde ayrıca *Solda vurgu*, *Üstte vurgu*, *Film şeridi* ve *Rastgele düzen* bulunur. Rastgele düzene yeniden dokunmak yeni bir dağılım üretir; sonuç taslakta saklanır. Rastgele düzen deneme akışı için [PhotoCollage](https://github.com/adrienverge/PhotoCollage), bölmeli şablon seçenekleri için [PuzzleView](https://github.com/wuapnjie/PuzzleView) incelendi.
+
+**Arka plan** ile bir renk veya galeri fotoğrafı seçebilirsiniz. Şablon tüm tuvali kaplıyorsa *Fotoğraflar arası boşluk* ayarını artırarak arka planı görünür kılabilirsiniz. Bir fotoğrafı kaldırmak için küçük önizlemesini seçip **Kaldır**’a dokunun; orijinal dosya galeride kalır.
+
 ## Çalıştırma
 
 Projeyi Android Studio'da açıp Gradle senkronizasyonundan sonra `app` modülünü Android 6.0 veya üstü bir cihazda ya da emülatörde çalıştırın. Komut satırından debug APK oluşturmak için JDK 17 ve Android SDK Platform 35 kurulu ortamda `./gradlew assembleDebug` komutunu kullanın.

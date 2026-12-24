@@ -1,4 +1,14 @@
 <resources>
+    <string name="background">Arka plan</string>
+    <string name="background_image">Galeriden arka plan seç</string>
+    <string name="clear_background">Arka planı sıfırla</string>
+    <string name="spacing">Fotoğraflar arası boşluk: %%%1$d</string>
+    <string name="remove">Kaldır</string>
+    <string name="remove_confirm">%1$d. fotoğraf kolajdan kaldırılsın mı?</string>
+    <string name="lead_left">Solda vurgu</string>
+    <string name="lead_top">Üstte vurgu</string>
+    <string name="filmstrip">Film şeridi</string>
+    <string name="random_layout">Rastgele düzen</string>
     <string name="new_collage">Yeni kolaj</string>
     <string name="print_formats">Baskı için</string>
     <string name="screen_formats">Ekran için</string>

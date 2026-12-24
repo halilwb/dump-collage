@@ -18,6 +18,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.draw.clip
 import coil.compose.AsyncImage
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -58,7 +60,9 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
     val photos = draft.photos
     val format = draft.format
     var active by rememberSaveable { mutableIntStateOf(0) }
-    var replace by rememberSaveable { mutableStateOf(false) }
+    var pickTarget by rememberSaveable { mutableStateOf(PickTarget.Add) }
+    var confirmRemoval by rememberSaveable { mutableStateOf(false) }
+    var showBackground by rememberSaveable { mutableStateOf(false) }
     var showLayouts by remember { mutableStateOf(false) }
     var showBorder by rememberSaveable { mutableStateOf(false) }
     var showExport by remember { mutableStateOf(false) }
@@ -91,7 +95,10 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                 return@rememberLauncherForActivityResult
             }
             val updated = ArrayList(photos)
-            if (replace) {
+            if (pickTarget == PickTarget.Background) {
+                onChange(draft.copy(background = draft.background.copy(uri = uri.toString())))
+                return@rememberLauncherForActivityResult
+            } else if (pickTarget == PickTarget.Replace) {
                 updated[active] = updated[active].copy(uri = uri.toString())
             } else {
                 updated.add(CanvasPhoto(uri.toString(), scale = if (updated.isEmpty()) 1f else 0.6f))
@@ -100,13 +107,34 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
             onChange(draft.copy(photos = updated))
         }
     }
+    if (confirmRemoval) {
+        AlertDialog(onDismissRequest = { confirmRemoval = false },
+            title = { Text(stringResource(R.string.remove_confirm, active + 1)) },
+            dismissButton = { TextButton(onClick = { confirmRemoval = false }) { Text(stringResource(android.R.string.cancel)) } },
+            confirmButton = { TextButton(onClick = {
+                val updated = photos.toMutableList().apply { removeAt(active) }
+                active = active.coerceAtMost(updated.lastIndex).coerceAtLeast(0)
+                confirmRemoval = false
+                onChange(draft.copy(photos = updated))
+            }) { Text(stringResource(R.string.remove)) } })
+    }
+    if (showBackground) {
+        ModalBottomSheet(onDismissRequest = { showBackground = false }) {
+            BackgroundControls(draft.background, draft.placement != Placement.Free,
+                update = { onChange(draft.copy(background = it)) }, choose = {
+                    pickTarget = PickTarget.Background
+                    showBackground = false
+                    picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+                })
+        }
+    }
     if (showBorder) {
         ModalBottomSheet(onDismissRequest = { showBorder = false }) {
             BorderControls(draft.border) { onChange(draft.copy(border = it)) }
         }
     }
     if (showLayouts) {
-        ModalBottomSheet(onDismissRequest = { showLayouts = false }) {
+        ModalBottomSheet(onDismissRequest = { showLayouts = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             Text(stringResource(R.string.layouts), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleLarge)
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Placement.entries.chunked(2).forEach { pair ->
@@ -114,7 +142,8 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                         pair.forEach { mode ->
                             val selected = draft.placement == mode
                             Surface(selected = selected, onClick = {
-                                onChange(draft.copy(placement = mode))
+                                val seed = if (mode == Placement.RandomTiles) kotlin.random.Random.nextInt() else draft.seed
+                                onChange(draft.copy(placement = mode, seed = seed))
                                 showLayouts = false
                             }, modifier = Modifier.weight(1f),
                                 shape = if (selected) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.medium,
@@ -143,7 +172,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Box {
-                Button(enabled = photos.isNotEmpty() && !exporting, onClick = { showExport = true }) {
+                Button(enabled = (photos.isNotEmpty() || draft.background != CanvasBackground()) && !exporting, onClick = { showExport = true }) {
                     Text(stringResource(if (exporting) R.string.saving else R.string.export_file))
                 }
                 DropdownMenu(showExport, { showExport = false }) {
@@ -164,7 +193,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
             contentAlignment = Alignment.Center
         ) {
             Box(
-                Modifier.aspectRatio(format.ratio).clipToBounds().background(Color.White)
+                Modifier.aspectRatio(format.ratio).clipToBounds().background(Color(draft.background.color))
                     .pointerInput(active, draft.placement) {
                         if (latest.placement != Placement.Free) return@pointerInput
                         detectTransformGestures { focus, pan, zoom, _ ->
@@ -184,14 +213,19 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                         }
                     }
             ) {
-                if (photos.isEmpty()) {
+                draft.background.uri?.let { uri ->
+                    SubcomposeAsyncImage(model = uri, contentDescription = stringResource(R.string.background),
+                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
+                        error = { Text(stringResource(R.string.photo_error)) })
+                }
+                if (photos.isEmpty() && draft.background.uri == null) {
                     FilledTonalButton(modifier = Modifier.align(Alignment.Center), onClick = {
-                        replace = false
+                        pickTarget = PickTarget.Add
                         picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
                     }) { Text(stringResource(R.string.add_photo)) }
                 }
                 photos.forEachIndexed { index, photo ->
-                    val frame = draft.placement.frame(photo, index, photos.size)
+                    val frame = draft.frame(index)
                     val free = draft.placement == Placement.Free
                     val placement = if (free) Modifier.fillMaxSize().graphicsLayer {
                         translationX = (photo.centerX - 0.5f) * size.width
@@ -252,7 +286,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
         Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
             HorizontalFloatingToolbar(expanded = true, contentPadding = PaddingValues(horizontal = 4.dp)) {
                 EditorTool(stringResource(R.string.add_short), onClick = {
-                    replace = false
+                    pickTarget = PickTarget.Add
                     picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
                 }) { Icon(Icons.Default.Add, null) }
                 EditorTool(stringResource(R.string.layouts), onClick = { showLayouts = true }) {
@@ -262,13 +296,21 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                     Spacer(Modifier.size(24.dp).border(3.dp, LocalContentColor.current))
                 }
                 EditorTool(stringResource(R.string.replace_short), enabled = photos.isNotEmpty(), onClick = {
-                    replace = true
+                    pickTarget = PickTarget.Replace
                     picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
                 }) { Icon(Icons.Default.Edit, null) }
+                EditorTool(stringResource(R.string.background), onClick = { showBackground = true }) {
+                    Icon(Icons.Default.Settings, null)
+                }
+                EditorTool(stringResource(R.string.remove), enabled = photos.isNotEmpty(), onClick = { confirmRemoval = true }) {
+                    Icon(Icons.Default.Delete, null)
+                }
             }
         }
     }
 }
+
+private enum class PickTarget { Add, Replace, Background }
 
 @Composable
 private fun EditorTool(label: String, enabled: Boolean = true, onClick: () -> Unit, icon: @Composable () -> Unit) {

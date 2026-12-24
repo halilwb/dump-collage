@@ -39,7 +39,12 @@ class CollageOutputTest {
             val bitmap = BitmapFactory.decodeFile(output.path)
             assertEquals(1080, bitmap.width)
             assertEquals(1080, bitmap.height)
-            if (placement == Placement.Column) {
+            if (placement !in listOf(Placement.Free, Placement.Row, Placement.Column, Placement.Grid)) {
+                for ((index, color) in listOf(Color.RED, Color.BLUE).withIndex()) {
+                    val frame = draft.frame(index)
+                    assertEquals(color, bitmap.getPixel((1080 * frame.centerX()).toInt(), (1080 * frame.centerY()).toInt()))
+                }
+            } else if (placement == Placement.Column) {
                 assertEquals(Color.RED, bitmap.getPixel(540, 270))
                 assertEquals(Color.BLUE, bitmap.getPixel(540, 810))
             } else {
@@ -57,6 +62,26 @@ class CollageOutputTest {
         assertEquals(android.graphics.RectF(0.5f, 0f, 1f, 1f), Placement.Grid.frame(first, 1, 2))
         DraftStore(context).save(draft)
         assertEquals(draft, DraftStore(context).read())
+    }
+
+    @Test fun randomLayoutAndBackgroundSurviveRestoreAndExport() = runBlocking {
+        val red = photo(Color.RED)
+        val green = photo(Color.GREEN)
+        val draft = Draft(CanvasFormat.Square, Placement.RandomTiles, List(5) { red }, seed = 123,
+            background = CanvasBackground(uri = green.uri, spacing = 5))
+        DraftStore(context).save(draft)
+        val restored = checkNotNull(DraftStore(context).read())
+        assertEquals(draft, restored)
+        val output = File(context.cacheDir, "random.png")
+        exportCollage(context, restored, false, Uri.fromFile(output))
+        val bitmap = BitmapFactory.decodeFile(output.path)
+        assertEquals(Color.GREEN, bitmap.getPixel(0, 0))
+        draft.photos.indices.forEach { index ->
+            val frame = draft.frame(index)
+            assertEquals(frame, restored.frame(index))
+            assertEquals(Color.RED, bitmap.getPixel((1080 * frame.centerX()).toInt(), (1080 * frame.centerY()).toInt()))
+        }
+        bitmap.recycle()
     }
 
     @Test fun a4FilesKeepPrintSizeOrientationAndOrder() = runBlocking {

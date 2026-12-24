@@ -27,7 +27,6 @@ private val swatches = listOf("FFFFFF", "17151B", "FFA795", "F3CD68", "65CBB3", 
 
 @Composable
 internal fun BorderControls(border: PhotoBorder, update: (PhotoBorder) -> Unit) {
-    var hex by rememberSaveable { mutableStateOf("%06X".format(border.color and 0xFFFFFF)) }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.photo_border), style = MaterialTheme.typography.titleLarge)
@@ -38,17 +37,41 @@ internal fun BorderControls(border: PhotoBorder, update: (PhotoBorder) -> Unit) 
                     valueRange = 0f..10f, steps = 9)
             }
         }
+        ColorControls(border.color) { update(border.copy(color = it)) }
+    }
+}
+
+@Composable
+internal fun BackgroundControls(background: CanvasBackground, tiled: Boolean, update: (CanvasBackground) -> Unit, choose: () -> Unit) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.background), style = MaterialTheme.typography.titleLarge)
+        Button(onClick = choose) { Text(stringResource(R.string.background_image)) }
+        if (tiled) {
+            Text(stringResource(R.string.spacing, background.spacing))
+            Slider(value = background.spacing.toFloat(), onValueChange = { update(background.copy(spacing = it.roundToInt())) },
+                valueRange = 0f..10f, steps = 9)
+        }
+        ColorControls(background.color) { update(background.copy(color = it, uri = null)) }
+        TextButton(onClick = { update(CanvasBackground()) }) { Text(stringResource(R.string.clear_background)) }
+    }
+}
+
+@Composable
+private fun ColorControls(color: Int, update: (Int) -> Unit) {
+    var hex by rememberSaveable(color) { mutableStateOf("%06X".format(color and 0xFFFFFF)) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             swatches.forEach { value ->
                 val argb = android.graphics.Color.parseColor("#$value")
-                Box(Modifier.size(48.dp).selectable(selected = border.color == argb, onClick = {
+                Box(Modifier.size(48.dp).selectable(selected = color == argb, onClick = {
                     hex = value
-                    update(border.copy(color = argb))
+                    update(argb)
                 }).semantics { contentDescription = "#$value" }, contentAlignment = Alignment.Center) {
                     Spacer(Modifier.size(36.dp).background(Color(argb), CircleShape)
-                        .border(if (border.color == argb) 3.dp else 1.dp,
-                            if (border.color == argb) MaterialTheme.colorScheme.primary else Color.Gray, CircleShape))
-                    if (border.color == argb) Icon(Icons.Default.Check, null,
+                        .border(if (color == argb) 3.dp else 1.dp,
+                            if (color == argb) MaterialTheme.colorScheme.primary else Color.Gray, CircleShape))
+                    if (color == argb) Icon(Icons.Default.Check, null,
                         tint = if (Color(argb).luminance() > 0.179f) Color.Black else Color.White)
                 }
             }
@@ -57,7 +80,7 @@ internal fun BorderControls(border: PhotoBorder, update: (PhotoBorder) -> Unit) 
             val value = input.removePrefix("#").uppercase()
             if (value.length <= 6 && value.all { it in "0123456789ABCDEF" }) {
                 hex = value
-                if (value.length == 6) update(border.copy(color = android.graphics.Color.parseColor("#$value")))
+                if (value.length == 6) update(android.graphics.Color.parseColor("#$value"))
             }
         }, label = { Text(stringResource(R.string.border_hex)) }, prefix = { Text("#") }, singleLine = true)
     }

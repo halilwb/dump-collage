@@ -1,4 +1,14 @@
 <resources>
+    <string name="background">Background</string>
+    <string name="background_image">Choose background photo</string>
+    <string name="clear_background">Reset background</string>
+    <string name="spacing">Photo spacing: %1$d%%</string>
+    <string name="remove">Remove</string>
+    <string name="remove_confirm">Remove photo %1$d from the collage?</string>
+    <string name="lead_left">Left spotlight</string>
+    <string name="lead_top">Top spotlight</string>
+    <string name="filmstrip">Filmstrip</string>
+    <string name="random_layout">Random layout</string>
     <string name="instagram" translatable="false">Instagram</string>
     <string name="twitter" translatable="false">Twitter</string>
     <string name="feed" translatable="false">Feed</string>

@@ -64,13 +64,11 @@ internal suspend fun exportCollage(context: Context, draft: Draft, pdf: Boolean,
 }
 
 private suspend fun drawCollage(context: Context, draft: Draft, canvas: Canvas, width: Int, height: Int) {
-    canvas.drawColor(Color.WHITE)
+    canvas.drawColor(draft.background.color)
     val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-    draft.photos.forEachIndexed { index, photo ->
-        val frame = draft.placement.frame(photo, index, draft.photos.size)
+    suspend fun drawImage(uri: String, frame: RectF, crop: Boolean, border: PhotoBorder) {
         val target = RectF(frame.left * width, frame.top * height, frame.right * width, frame.bottom * height)
-        val crop = draft.placement != Placement.Free
-        val request = ImageRequest.Builder(context).data(photo.uri).allowHardware(false)
+        val request = ImageRequest.Builder(context).data(uri).allowHardware(false)
             .memoryCachePolicy(CachePolicy.DISABLED)
             .size((frame.width() * draft.format.width).toInt().coerceIn(1, 4096),
                 (frame.height() * draft.format.height).toInt().coerceIn(1, 4096))
@@ -87,17 +85,21 @@ private suspend fun drawCollage(context: Context, draft: Draft, canvas: Canvas, 
         val image = RectF(target.centerX() - halfW, target.centerY() - halfH,
             target.centerX() + halfW, target.centerY() + halfH)
         canvas.drawBitmap(bitmap, null, image, paint)
-        if (draft.border.percent > 0) {
+        if (border.percent > 0) {
             val bounds = RectF(if (crop) target else image)
-            val stroke = draft.border.width(bounds.width(), bounds.height())
+            val stroke = border.width(bounds.width(), bounds.height())
             bounds.inset(stroke / 2, stroke / 2)
             canvas.drawRect(bounds, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = draft.border.color
+                color = border.color
                 style = Paint.Style.STROKE
                 strokeWidth = stroke
             })
         }
         canvas.restore()
+    }
+    draft.background.uri?.let { drawImage(it, RectF(0f, 0f, 1f, 1f), true, PhotoBorder()) }
+    draft.photos.forEachIndexed { index, photo ->
+        drawImage(photo.uri, draft.frame(index), draft.placement != Placement.Free, draft.border)
     }
 }
 

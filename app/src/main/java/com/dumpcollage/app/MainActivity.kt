@@ -32,8 +32,8 @@ private fun CollageApp() {
         val previous = draft
         draft = value
         store.save(value)
-        if (previous != null && previous.photos !== value.photos) {
-            val removed = previous.photos.map { it.uri }.toSet() - value.photos.map { it.uri }.toSet()
+        if (previous != null && (previous.photos !== value.photos || previous.background.uri != value.background.uri)) {
+            val removed = previous.imageUris() - value.imageUris()
             for (uri in removed) {
                 try {
                     context.contentResolver.releasePersistableUriPermission(
@@ -60,7 +60,7 @@ private fun CollageApp() {
         val content = Modifier.fillMaxSize().padding(insets)
         if (!editing || current == null) {
             StudioHome(content, current, resume = { editing = true }) { option ->
-                if (current?.photos.isNullOrEmpty()) start(option) else pending = option
+                if (current == null || (current.photos.isEmpty() && current.background == CanvasBackground())) start(option) else pending = option
             }
         } else {
             PhotoEditor(current, content, onChange = ::save, onBack = { editing = false })

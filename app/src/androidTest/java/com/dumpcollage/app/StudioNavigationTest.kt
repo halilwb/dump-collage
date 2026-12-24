@@ -7,6 +7,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.test.platform.app.InstrumentationRegistry
 import android.graphics.Bitmap
 import android.content.ContentValues
@@ -46,5 +50,21 @@ class StudioNavigationTest {
         check(DraftStore(studio.activity).read()?.placement == Placement.Grid)
         studio.onNodeWithContentDescription(text(R.string.back)).performClick()
         studio.onNodeWithText(text(R.string.choose_canvas)).assertIsDisplayed()
+    }
+
+    @Test fun removingLastPhotoKeepsTheBackgroundAndDisablesRemove() {
+        val store = DraftStore(studio.activity)
+        val background = CanvasBackground(color = android.graphics.Color.CYAN)
+        val draft = Draft(CanvasFormat.Square, Placement.Grid, listOf(CanvasPhoto("file:///missing-preview.png")),
+            background = background)
+        store.save(draft)
+        studio.activityRule.scenario.recreate()
+        studio.onNodeWithText(studio.activity.getString(R.string.resume_draft), substring = true).performClick()
+        val remove = studio.activity.getString(R.string.remove)
+        studio.onNodeWithText(remove).performScrollTo().performClick()
+        studio.onNodeWithText(studio.activity.getString(R.string.remove_confirm, 1)).assertIsDisplayed()
+        studio.onNode(hasText(remove) and hasAnyAncestor(isDialog())).performClick()
+        studio.onNodeWithText(remove).assertIsNotEnabled()
+        check(store.read() == draft.copy(photos = emptyList()))
     }
 }
