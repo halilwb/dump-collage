@@ -285,25 +285,27 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
         }
         Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
             HorizontalFloatingToolbar(expanded = true, contentPadding = PaddingValues(horizontal = 4.dp)) {
-                EditorTool(stringResource(R.string.add_short), onClick = {
-                    pickTarget = PickTarget.Add
-                    picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
-                }) { Icon(Icons.Default.Add, null) }
-                EditorTool(stringResource(R.string.layouts), onClick = { showLayouts = true }) {
-                    LayoutDiagram(draft.placement, Modifier.size(24.dp))
-                }
-                EditorTool(stringResource(R.string.photo_border), onClick = { showBorder = true }) {
-                    Spacer(Modifier.size(24.dp).border(3.dp, LocalContentColor.current))
-                }
-                EditorTool(stringResource(R.string.replace_short), enabled = photos.isNotEmpty(), onClick = {
-                    pickTarget = PickTarget.Replace
-                    picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
-                }) { Icon(Icons.Default.Edit, null) }
-                EditorTool(stringResource(R.string.background), onClick = { showBackground = true }) {
-                    Icon(Icons.Default.Settings, null)
-                }
-                EditorTool(stringResource(R.string.remove), enabled = photos.isNotEmpty(), onClick = { confirmRemoval = true }) {
-                    Icon(Icons.Default.Delete, null)
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    EditorTool(stringResource(R.string.add_short), onClick = {
+                        pickTarget = PickTarget.Add
+                        picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+                    }) { Icon(Icons.Default.Add, null) }
+                    EditorTool(stringResource(R.string.layouts), onClick = { showLayouts = true }) {
+                        LayoutDiagram(draft.placement, Modifier.size(24.dp))
+                    }
+                    EditorTool(stringResource(R.string.photo_border), onClick = { showBorder = true }) {
+                        Spacer(Modifier.size(24.dp).border(3.dp, LocalContentColor.current))
+                    }
+                    EditorTool(stringResource(R.string.replace_short), enabled = photos.isNotEmpty(), onClick = {
+                        pickTarget = PickTarget.Replace
+                        picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+                    }) { Icon(Icons.Default.Edit, null) }
+                    EditorTool(stringResource(R.string.background), onClick = { showBackground = true }) {
+                        Icon(Icons.Default.Settings, null)
+                    }
+                    EditorTool(stringResource(R.string.remove), enabled = photos.isNotEmpty(), onClick = { confirmRemoval = true }) {
+                        Icon(Icons.Default.Delete, null)
+                    }
                 }
             }
         }
