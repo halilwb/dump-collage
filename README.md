@@ -14,6 +14,10 @@ Serbest düzende fotoğrafa dokunup **Fotoğrafı kırp** seçeneğini açın. Y
 
 **Ekle** ile galeriden bir veya birden fazla fotoğraf seçebilirsiniz. Şablonlarda **Takas**’a dokunup fotoğrafı başka hücreye sürükleyin veya sırayla iki hücreye dokunun. **Geri al / Yinele**, toplu ekleme ve takas dahil son 30 düzenleme adımını destekler. Bir sürükleme veya yakınlaştırma tek adımdır. Geçmiş yeni kolaj başlatılana veya uygulama işlemi sonlanana kadar tutulur.
 
+**Izgara** düzeninde her sütun ve satır arasındaki beyaz tutamaçları sürükleyerek hücre sınırlarını yatayda ve dikeyde ayrı ayrı değiştirebilirsiniz. Izgara çizgisine yakın herhangi bir yerden de sürüklenebilir; sonuç taslak, PDF ve PNG çıktısında korunur. Fotoğraf ekleyip çıkarınca ızgara eşit hücrelere döner.
+
+Küçük önizlemeye **uzun basınca** o fotoğraf için kaldırma onayı açılır; yanlışlıkla silinen fotoğraf **Geri al** ile yerine döner.
+
 ## Çalıştırma
 
 Projeyi Android Studio'da açıp Gradle senkronizasyonundan sonra `app` modülünü Android 6.0 veya üstü bir cihazda ya da emülatörde çalıştırın. Komut satırından debug APK oluşturmak için JDK 17 ve Android SDK Platform 35 kurulu ortamda `./gradlew assembleDebug` komutunu kullanın.

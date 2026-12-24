@@ -64,6 +64,37 @@ class CollageOutputTest {
         assertEquals(draft, DraftStore(context).read())
     }
 
+    @Test fun gridDividersResizeColumnsAndRowsSeparatelyAndExport() = runBlocking {
+        val colors = listOf(Color.RED, Color.GREEN, Color.BLUE, Color.YELLOW)
+        var draft = Draft(CanvasFormat.Square, Placement.Grid, colors.map(::photo))
+        assertEquals(android.graphics.RectF(0f, 0f, .5f, .5f), draft.frame(0))
+        draft = draft.moveGrid(GridDivider(GridLine.Vertical, 0), .7f)
+        assertEquals(android.graphics.RectF(0f, 0f, .7f, .5f), draft.frame(0))
+        assertEquals(android.graphics.RectF(.7f, 0f, 1f, .5f), draft.frame(1))
+        assertEquals(android.graphics.RectF(0f, .5f, .7f, 1f), draft.frame(2))
+        assertEquals(android.graphics.RectF(.7f, .5f, 1f, 1f), draft.frame(3))
+        draft = draft.moveGrid(GridDivider(GridLine.Horizontal, 0), .3f)
+        assertEquals(android.graphics.RectF(0f, 0f, .7f, .3f), draft.frame(0))
+        assertEquals(android.graphics.RectF(.7f, 0f, 1f, .3f), draft.frame(1))
+        assertEquals(android.graphics.RectF(0f, .3f, .7f, 1f), draft.frame(2))
+        assertEquals(android.graphics.RectF(.7f, .3f, 1f, 1f), draft.frame(3))
+        // Drags stay inside the canvas and leave the other divider untouched.
+        val clamped = draft.moveGrid(GridDivider(GridLine.Vertical, 0), 2f)
+        assertEquals(.88f, clamped.grid.columnCuts(2).single(), .0001f)
+        assertEquals(.3f, clamped.grid.rowCuts(2).single(), .0001f)
+        DraftStore(context).save(draft)
+        val restored = checkNotNull(DraftStore(context).read())
+        assertEquals(draft, restored)
+        val output = File(context.cacheDir, "grid.png")
+        exportCollage(context, restored, false, Uri.fromFile(output))
+        val bitmap = BitmapFactory.decodeFile(output.path)
+        assertEquals(Color.RED, bitmap.getPixel(700, 270))
+        assertEquals(Color.GREEN, bitmap.getPixel(800, 100))
+        assertEquals(Color.BLUE, bitmap.getPixel(300, 500))
+        assertEquals(Color.YELLOW, bitmap.getPixel(900, 800))
+        bitmap.recycle()
+    }
+
     @Test fun randomLayoutAndBackgroundSurviveRestoreAndExport() = runBlocking {
         val red = photo(Color.RED)
         val green = photo(Color.GREEN)

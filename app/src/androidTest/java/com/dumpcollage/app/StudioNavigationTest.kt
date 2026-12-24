@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -24,6 +25,7 @@ import android.content.ContentValues
 import android.provider.MediaStore
 import org.junit.Rule
 import org.junit.Test
+import kotlin.math.abs
 
 class StudioNavigationTest {
     @get:Rule val studio = createAndroidComposeRule<MainActivity>()
@@ -108,6 +110,45 @@ class StudioNavigationTest {
         undo.performClick()
         studio.waitForIdle()
         check(store.read()?.photos?.get(1)?.tile == TileView())
+    }
+
+    @Test fun gridDividersDragIndependentlyOnCanvas() {
+        val store = DraftStore(studio.activity)
+        val photo = CanvasPhoto("file:///grid-missing.png")
+        store.save(Draft(CanvasFormat.Square, Placement.Grid, List(4) { photo }))
+        studio.activityRule.scenario.recreate()
+        studio.onNodeWithText(studio.activity.getString(R.string.resume_draft), substring = true).performClick()
+        val canvas = studio.onNodeWithTag("collage-canvas")
+        canvas.performTouchInput {
+            swipe(Offset(width * .5f, height * .25f), Offset(width * .7f, height * .25f), durationMillis = 300)
+        }
+        studio.waitForIdle()
+        val columns = checkNotNull(store.read()).grid.columnCuts(2)
+        check(abs(columns.single() - .7f) < .08f) { "Column cut was $columns" }
+        canvas.performTouchInput {
+            swipe(Offset(width * .25f, height * .5f), Offset(width * .25f, height * .3f), durationMillis = 300)
+        }
+        studio.waitForIdle()
+        val rows = checkNotNull(store.read()).grid.rowCuts(2)
+        check(abs(rows.single() - .3f) < .08f) { "Row cut was $rows" }
+        check(abs(checkNotNull(store.read()).grid.columnCuts(2).single() - .7f) < .08f)
+    }
+
+    @Test fun longPressThumbnailAsksToRemoveAndUndoRestoresIt() {
+        val store = DraftStore(studio.activity)
+        val draft = Draft(CanvasFormat.Square, Placement.Grid,
+            listOf(CanvasPhoto("file:///long-a.png"), CanvasPhoto("file:///long-b.png")))
+        store.save(draft)
+        studio.activityRule.scenario.recreate()
+        studio.onNodeWithText(studio.activity.getString(R.string.resume_draft), substring = true).performClick()
+        studio.onNodeWithTag("photo-thumb-1").performTouchInput { longClick() }
+        studio.onNodeWithText(studio.activity.getString(R.string.remove_confirm, 2)).assertIsDisplayed()
+        studio.onNode(hasText(studio.activity.getString(R.string.remove)) and hasAnyAncestor(isDialog())).performClick()
+        studio.waitForIdle()
+        check(store.read()?.photos == listOf(draft.photos[0]))
+        studio.onNodeWithText(studio.activity.getString(R.string.undo)).performScrollTo().performClick()
+        studio.waitForIdle()
+        check(store.read() == draft)
     }
 
     @Test fun swapDragCanBeUndoneAndRedoneWithoutChangingTheLayout() {

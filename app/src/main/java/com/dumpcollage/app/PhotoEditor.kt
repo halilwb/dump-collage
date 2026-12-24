@@ -11,7 +11,8 @@ import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVis
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -42,6 +43,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -55,7 +58,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
 internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> Unit,
     onContinuousChange: (Draft, Any) -> Unit, canUndo: Boolean, canRedo: Boolean,
     undo: () -> Unit, redo: () -> Unit, onBack: () -> Unit) {
@@ -68,6 +71,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
     var swapSource by remember { mutableIntStateOf(-1) }
     var swapHover by remember { mutableIntStateOf(-1) }
     var gesture by remember { mutableStateOf(Any()) }
+    var gridActive by remember { mutableStateOf<GridDivider?>(null) }
     val aspects = remember { mutableStateMapOf<String, Float>() }
     var showActions by rememberSaveable { mutableStateOf(false) }
     var cropping by rememberSaveable { mutableStateOf(false) }
@@ -115,7 +119,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
         }
         if (updated.size > state.photos.size) {
             active = updated.lastIndex
-            onChange(state.copy(photos = updated))
+            onChange(state.copy(photos = updated, grid = GridEdges()))
         }
         if (skipped) Toast.makeText(context, R.string.import_skipped, Toast.LENGTH_LONG).show()
     }
@@ -152,7 +156,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                 val updated = photos.toMutableList().apply { removeAt(active) }
                 active = active.coerceAtMost(updated.lastIndex).coerceAtLeast(0)
                 confirmRemoval = false
-                onChange(draft.copy(photos = updated))
+                onChange(draft.copy(photos = updated, grid = GridEdges()))
             }) { Text(stringResource(R.string.remove)) } })
     }
     if (showBackground) {
@@ -259,6 +263,8 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                         select = { active = it; gesture = Any() }, tapped = { showActions = true }, move = { i, photo ->
                             val state = latest
                             onContinuousChange(state.copy(photos = state.photos.toMutableList().apply { set(i, photo) }), gesture)
+                        }, onGridActive = { gridActive = it }, moveGridUpdate = {
+                            draft, group -> onContinuousChange(draft, group)
                         }))
             ) {
                 draft.background.uri?.let { uri ->
@@ -326,6 +332,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                         }
                     )
                 }
+                if (!swapMode) GridHandles(draft, gridActive, Modifier.matchParentSize())
             }
         }
         if (swapMode) {
@@ -338,23 +345,36 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                         modifier = Modifier.padding(horizontal = 12.dp)) {
                         Text(stringResource(R.string.crop_selected, active + 1))
                     }
-                } else Text(stringResource(R.string.tile_gesture, active + 1), Modifier.padding(horizontal = 12.dp),
-                    style = MaterialTheme.typography.labelMedium)
+                } else {
+                    val gridHint = draft.placement == Placement.Grid && photos.size > 1
+                    Text(stringResource(if (gridHint) R.string.grid_edge_hint else R.string.tile_gesture, active + 1),
+                        Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.labelMedium)
+                }
             }
             val strip = rememberLazyListState()
             LaunchedEffect(active) { strip.animateScrollToItem(active) }
+            val removeLabel = stringResource(R.string.remove)
             LazyRow(state = strip, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 itemsIndexed(photos) { index, photo ->
                     val shape = RoundedCornerShape(8.dp)
                     AsyncImage(model = photo.uri, contentDescription = stringResource(R.string.photo_number, index + 1),
                         contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(shape)
-                            .selectable(selected = active == index, onClick = {
-                                if (swapMode && swapSource >= 0 && swapSource != index) finishSwap(swapSource, index)
-                                else {
+                            .testTag("photo-thumb-$index")
+                            .combinedClickable(
+                                onClick = {
+                                    if (swapMode && swapSource >= 0 && swapSource != index) finishSwap(swapSource, index)
+                                    else {
+                                        active = index
+                                        if (swapMode) swapSource = index else showActions = true
+                                    }
+                                },
+                                onLongClickLabel = removeLabel,
+                                onLongClick = {
                                     active = index
-                                    if (swapMode) swapSource = index else showActions = true
+                                    confirmRemoval = true
                                 }
-                            })
+                            )
+                            .semantics { this.selected = active == index }
                             .border(2.dp, if (active == index) MaterialTheme.colorScheme.primary else Color.Transparent, shape)
                     )
                 }
