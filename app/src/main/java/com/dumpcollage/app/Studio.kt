@@ -94,7 +94,12 @@ internal fun StudioHome(modifier: Modifier, draft: Draft?, resume: () -> Unit, c
                         shape = MaterialTheme.shapes.extraLarge, color = colors.tertiaryContainer,
                         contentColor = colors.onTertiaryContainer) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Image(painterResource(R.drawable.dump_collage_logo), null, Modifier.size(38.dp))
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Image(painterResource(R.drawable.dump_collage_logo), null, Modifier.size(38.dp))
+                                Icon(painterResource(R.drawable.ic_page_orientation), contentDescription = null,
+                                    modifier = Modifier.size(24.dp).rotate(if (format == CanvasFormat.A4Landscape) 90f else 0f))
+                            }
                             Text(stringResource(format.label), style = MaterialTheme.typography.titleMedium)
                         }
                     }
