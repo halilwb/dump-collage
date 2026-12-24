@@ -81,11 +81,20 @@ class CollageOutputTest {
                     assertEquals(if (format == CanvasFormat.A4Portrait) 842 else 595, page.height)
                     val bitmap = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
                     page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    assertEquals(Color.RED, bitmap.getPixel(page.width / 4, page.height / 2))
-                    assertEquals(Color.BLUE, bitmap.getPixel(3 * page.width / 4, page.height / 2))
+                    // Android's PDF encoder can JPEG-compress embedded images.
+                    assertPdfColor(Color.RED, bitmap.getPixel(page.width / 4, page.height / 2))
+                    assertPdfColor(Color.BLUE, bitmap.getPixel(3 * page.width / 4, page.height / 2))
                     bitmap.recycle()
                 }
             }
+        }
+    }
+
+    private fun assertPdfColor(expected: Int, actual: Int) {
+        for (shift in listOf(0, 8, 16)) {
+            val reference = (expected ushr shift) and 255
+            val observed = (actual ushr shift) and 255
+            assertEquals(reference.toDouble(), observed.toDouble(), 4.0)
         }
     }
 }
