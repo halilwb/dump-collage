@@ -71,7 +71,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
     var swapSource by remember { mutableIntStateOf(-1) }
     var swapHover by remember { mutableIntStateOf(-1) }
     var gesture by remember { mutableStateOf(Any()) }
-    var gridActive by remember { mutableStateOf<GridDivider?>(null) }
+    var gridActive by remember { mutableStateOf<GridResize?>(null) }
     val aspects = remember { mutableStateMapOf<String, Float>() }
     var showActions by rememberSaveable { mutableStateOf(false) }
     var cropping by rememberSaveable { mutableStateOf(false) }
@@ -119,7 +119,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
         }
         if (updated.size > state.photos.size) {
             active = updated.lastIndex
-            onChange(state.copy(photos = updated, grid = GridEdges()))
+            onChange(state.copy(photos = updated, gridFrames = emptyList(), gridOrder = emptyList()))
         }
         if (skipped) Toast.makeText(context, R.string.import_skipped, Toast.LENGTH_LONG).show()
     }
@@ -156,7 +156,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                 val updated = photos.toMutableList().apply { removeAt(active) }
                 active = active.coerceAtMost(updated.lastIndex).coerceAtLeast(0)
                 confirmRemoval = false
-                onChange(draft.copy(photos = updated, grid = GridEdges()))
+                onChange(draft.copy(photos = updated, gridFrames = emptyList(), gridOrder = emptyList()))
             }) { Text(stringResource(R.string.remove)) } })
     }
     if (showBackground) {
@@ -260,6 +260,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                             else swapSource = index
                         }, onDrop = ::finishSwap)
                     else Modifier.editPhotos(draft.placement, photos.map { it.uri }, { aspects[it] }, { latest },
+                        selected = { active },
                         select = { active = it; gesture = Any() }, tapped = { showActions = true }, move = { i, photo ->
                             val state = latest
                             onContinuousChange(state.copy(photos = state.photos.toMutableList().apply { set(i, photo) }), gesture)
@@ -277,62 +278,65 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                         addPicker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
                     }) { Text(stringResource(R.string.add_photo)) }
                 }
-                photos.forEachIndexed { index, photo ->
-                    val frame = draft.frame(index)
-                    val free = draft.placement == Placement.Free
-                    val placement = if (free) Modifier.fillMaxSize().graphicsLayer {
-                        translationX = (photo.centerX - 0.5f) * size.width
-                        translationY = (photo.centerY - 0.5f) * size.height
-                        scaleX = photo.scale
-                        scaleY = photo.scale
-                    } else Modifier.layout { measurable, constraints ->
-                        val w = constraints.maxWidth
-                        val h = constraints.maxHeight
-                        val x = (frame.left * w).roundToInt()
-                        val y = (frame.top * h).roundToInt()
-                        val cell = measurable.measure(Constraints.fixed(
-                            (frame.right * w).roundToInt() - x, (frame.bottom * h).roundToInt() - y))
-                        layout(w, h) { cell.place(x, y) }
-                    }
-                    SubcomposeAsyncImage(
-                        model = photo.uri,
-                        contentDescription = stringResource(R.string.photo_number, index + 1),
-                        modifier = if (swapMode && (index == swapSource || index == swapHover))
-                            placement.border(3.dp, MaterialTheme.colorScheme.primary) else placement,
-                        contentScale = if (free) ContentScale.Fit else ContentScale.Crop,
-                        success = {
-                            val imagePainter = painter
-                            val source = imagePainter.intrinsicSize
-                            if (source != Size.Unspecified && source.minDimension > 0f) {
-                                val aspect = source.width / source.height
-                                SideEffect { aspects[photo.uri] = aspect }
-                                Canvas(Modifier.fillMaxSize().testTag("canvas-photo-$index")) {
-                                    val target = android.graphics.RectF(0f, 0f, size.width, size.height)
-                                    val framing = photo.framing(target, aspect, !free)
-                                    val visible = framing.visible
-                                    val image = framing.image
-                                    clipRect(visible.left, visible.top, visible.right, visible.bottom) {
-                                        translate(image.left, image.top) {
-                                            with(imagePainter) { draw(Size(image.width(), image.height())) }
+                draft.drawOrder().forEach { index ->
+                    val photo = photos[index]
+                    key(index) {
+                        val frame = draft.frame(index)
+                        val free = draft.placement == Placement.Free
+                        val placement = if (free) Modifier.fillMaxSize().graphicsLayer {
+                            translationX = (photo.centerX - 0.5f) * size.width
+                            translationY = (photo.centerY - 0.5f) * size.height
+                            scaleX = photo.scale
+                            scaleY = photo.scale
+                        } else Modifier.layout { measurable, constraints ->
+                            val w = constraints.maxWidth
+                            val h = constraints.maxHeight
+                            val x = (frame.left * w).roundToInt()
+                            val y = (frame.top * h).roundToInt()
+                            val cell = measurable.measure(Constraints.fixed(
+                                (frame.right * w).roundToInt() - x, (frame.bottom * h).roundToInt() - y))
+                            layout(w, h) { cell.place(x, y) }
+                        }
+                        SubcomposeAsyncImage(
+                            model = photo.uri,
+                            contentDescription = stringResource(R.string.photo_number, index + 1),
+                            modifier = if (swapMode && (index == swapSource || index == swapHover))
+                                placement.border(3.dp, MaterialTheme.colorScheme.primary) else placement,
+                            contentScale = if (free) ContentScale.Fit else ContentScale.Crop,
+                            success = {
+                                val imagePainter = painter
+                                val source = imagePainter.intrinsicSize
+                                if (source != Size.Unspecified && source.minDimension > 0f) {
+                                    val aspect = source.width / source.height
+                                    SideEffect { aspects[photo.uri] = aspect }
+                                    Canvas(Modifier.fillMaxSize().testTag("canvas-photo-$index")) {
+                                        val target = android.graphics.RectF(0f, 0f, size.width, size.height)
+                                        val framing = photo.framing(target, aspect, !free)
+                                        val visible = framing.visible
+                                        val image = framing.image
+                                        clipRect(visible.left, visible.top, visible.right, visible.bottom) {
+                                            translate(image.left, image.top) {
+                                                with(imagePainter) { draw(Size(image.width(), image.height())) }
+                                            }
+                                        }
+                                        if (draft.border.percent > 0) {
+                                            val stroke = draft.border.width(visible.width(), visible.height())
+                                            drawRect(Color(draft.border.color),
+                                                Offset(visible.left + stroke / 2, visible.top + stroke / 2),
+                                                Size(visible.width() - stroke, visible.height() - stroke), style = Stroke(stroke))
                                         }
                                     }
-                                    if (draft.border.percent > 0) {
-                                        val stroke = draft.border.width(visible.width(), visible.height())
-                                        drawRect(Color(draft.border.color),
-                                            Offset(visible.left + stroke / 2, visible.top + stroke / 2),
-                                            Size(visible.width() - stroke, visible.height() - stroke), style = Stroke(stroke))
-                                    }
+                                }
+                            },
+                            error = {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Text(stringResource(R.string.photo_error), color = Color.Black)
                                 }
                             }
-                        },
-                        error = {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text(stringResource(R.string.photo_error), color = Color.Black)
-                            }
-                        }
-                    )
+                        )
+                    }
                 }
-                if (!swapMode) GridHandles(draft, gridActive, Modifier.matchParentSize())
+                if (!swapMode) GridHandles(draft, active, gridActive, Modifier.matchParentSize())
             }
         }
         if (swapMode) {

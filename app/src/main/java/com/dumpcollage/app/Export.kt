@@ -94,8 +94,8 @@ private suspend fun drawCollage(context: Context, draft: Draft, canvas: Canvas, 
         canvas.restore()
     }
     draft.background.uri?.let { drawImage(CanvasPhoto(it), RectF(0f, 0f, 1f, 1f), true, PhotoBorder()) }
-    draft.photos.forEachIndexed { index, photo ->
-        drawImage(photo, draft.frame(index), draft.placement != Placement.Free, draft.border)
+    draft.drawOrder().forEach { index ->
+        drawImage(draft.photos[index], draft.frame(index), draft.placement != Placement.Free, draft.border)
     }
 }
 

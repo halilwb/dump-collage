@@ -1,5 +1,5 @@
 <resources>
-    <string name="grid_edge_hint">Izgara: sütun ve satırları boyutlandırmak için bir çizgiyi veya beyaz tutamacı sürükle. %1$d. fotoğraf seçili.</string>
+    <string name="grid_edge_hint">Izgara: %1$d. fotoğrafı tek başına boyutlandırmak için kenarındaki beyaz tutamacı sürükle. Büyüyen fotoğraf komşusunun üzerine çıkar.</string>
     <string name="undo">Geri al</string>
     <string name="redo">Yinele</string>
     <string name="swap">Takas</string>

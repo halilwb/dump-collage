@@ -30,38 +30,21 @@ internal data class CanvasPhoto(
 internal fun gridColumnCount(count: Int) = if (count <= 1) 1 else ceil(sqrt(count.toDouble())).toInt()
 internal fun gridRowCount(count: Int) = if (count <= 0) 0 else (count + gridColumnCount(count) - 1) / gridColumnCount(count)
 
-internal enum class GridLine { Vertical, Horizontal }
+internal enum class GridEdge { Left, Top, Right, Bottom }
 
-internal data class GridDivider(val line: GridLine, val index: Int)
+internal data class GridResize(val index: Int, val edge: GridEdge)
 
-/** Internal grid lines as fractions of canvas width/height. Empty splits mean equal cells. */
-internal data class GridEdges(val columnSplits: List<Float> = emptyList(), val rowSplits: List<Float> = emptyList()) {
-    fun columnCuts(columns: Int) = validCuts(columnSplits, columns)
-    fun rowCuts(rows: Int) = validCuts(rowSplits, rows)
-
-    fun move(divider: GridDivider, position: Float, columns: Int, rows: Int): GridEdges {
-        val count = if (divider.line == GridLine.Vertical) columns else rows
-        if (count <= 1 || divider.index !in 0 until count - 1) return this
-        val current = (if (divider.line == GridLine.Vertical) columnCuts(columns) else rowCuts(rows)).toMutableList()
-        val min = minOf(.12f, .75f / count)
-        val low = if (divider.index == 0) 0f else current[divider.index - 1]
-        val high = if (divider.index == count - 2) 1f else current[divider.index + 1]
-        current[divider.index] = position.coerceIn(low + min, high - min)
-        return if (divider.line == GridLine.Vertical) copy(columnSplits = current) else copy(rowSplits = current)
-    }
-
-    private fun validCuts(stored: List<Float>, count: Int): List<Float> =
-        if (count <= 1) emptyList()
-        else if (stored.size == count - 1 && stored.all { it in 0f..1f } &&
-            stored.zipWithNext().all { (a, b) -> a < b }) stored
-        else List(count - 1) { (it + 1f) / count }
+/** Per-photo frame override in normalized canvas coordinates. */
+internal data class GridFrame(val left: Float = 0f, val top: Float = 0f, val right: Float = 1f, val bottom: Float = 1f) {
+    fun toRect() = RectF(left, top, right, bottom)
+    fun isValid() = left >= 0f && top >= 0f && right <= 1f && bottom <= 1f && left < right && top < bottom
 }
 
 internal enum class Placement(val label: Int) {
     Free(R.string.free), Row(R.string.side_by_side), Column(R.string.stacked), Grid(R.string.grid),
     LeadLeft(R.string.lead_left), LeadTop(R.string.lead_top), Filmstrip(R.string.filmstrip), RandomTiles(R.string.random_layout);
 
-    fun frame(photo: CanvasPhoto, index: Int, count: Int, seed: Int = 0, grid: GridEdges = GridEdges()): RectF {
+    fun frame(photo: CanvasPhoto, index: Int, count: Int, seed: Int = 0): RectF {
         if (this == Free) {
             val half = photo.scale / 2
             return RectF(photo.centerX - half, photo.centerY - half, photo.centerX + half, photo.centerY + half)
@@ -88,11 +71,6 @@ internal enum class Placement(val label: Int) {
         val rows = (count + columns - 1) / columns
         val col = index % columns
         val row = index / columns
-        if (this == Grid) {
-            val xs = listOf(0f) + grid.columnCuts(columns) + listOf(1f)
-            val ys = listOf(0f) + grid.rowCuts(rows) + listOf(1f)
-            return RectF(xs[col], ys[row], xs[col + 1], ys[row + 1])
-        }
         return RectF(col.toFloat() / columns, row.toFloat() / rows, (col + 1f) / columns, (row + 1f) / rows)
     }
 }
@@ -129,9 +107,17 @@ internal data class PhotoBorder(val percent: Int = 0, val color: Int = android.g
 
 internal data class Draft(val format: CanvasFormat, val placement: Placement, val photos: List<CanvasPhoto>,
     val border: PhotoBorder = PhotoBorder(), val seed: Int = 0,
-    val background: CanvasBackground = CanvasBackground(), val grid: GridEdges = GridEdges()) {
+    val background: CanvasBackground = CanvasBackground(), val gridFrames: List<GridFrame?> = emptyList(),
+    val gridOrder: List<Int> = emptyList()) {
+    fun gridRawFrame(index: Int): RectF {
+        val override = gridFrames.getOrNull(index)
+        return if (override != null && override.isValid()) override.toRect()
+        else Placement.Grid.frame(photos[index], index, photos.size)
+    }
+
     fun frame(index: Int): RectF {
-        val rect = placement.frame(photos[index], index, photos.size, seed, grid)
+        val rect = if (placement == Placement.Grid) gridRawFrame(index)
+        else placement.frame(photos[index], index, photos.size, seed)
         if (placement != Placement.Free) {
             val inset = background.spacing / 200f
             rect.inset(minOf(inset, rect.width() / 4), minOf(inset, rect.height() / 4))
@@ -139,9 +125,32 @@ internal data class Draft(val format: CanvasFormat, val placement: Placement, va
         return rect
     }
 
-    fun moveGrid(divider: GridDivider, position: Float): Draft {
-        if (placement != Placement.Grid) return this
-        return copy(grid = grid.move(divider, position, gridColumnCount(photos.size), gridRowCount(photos.size)))
+    fun drawOrder(): List<Int> =
+        if (placement == Placement.Grid && gridOrder.size == photos.size &&
+            gridOrder.toSet() == photos.indices.toSet()) gridOrder
+        else photos.indices.toList()
+
+    /** Resize just one photo's edge; expanding it also brings that cell to the front. */
+    fun resizeGridFrame(index: Int, edge: GridEdge, position: Float): Draft {
+        if (placement != Placement.Grid || index !in photos.indices) return this
+        val current = gridRawFrame(index)
+        var left = current.left
+        var top = current.top
+        var right = current.right
+        var bottom = current.bottom
+        val minimum = .06f
+        when (edge) {
+            GridEdge.Left -> left = position.coerceIn(0f, right - minimum)
+            GridEdge.Right -> right = position.coerceIn(left + minimum, 1f)
+            GridEdge.Top -> top = position.coerceIn(0f, bottom - minimum)
+            GridEdge.Bottom -> bottom = position.coerceIn(top + minimum, 1f)
+        }
+        val frames = List(photos.size) { i ->
+            if (i == index) GridFrame(left, top, right, bottom) else gridFrames.getOrNull(i)
+        }
+        val baseOrder = drawOrder()
+        val order = if (baseOrder.lastOrNull() == index) baseOrder else baseOrder.filter { it != index } + index
+        return copy(gridFrames = frames, gridOrder = order)
     }
 
     fun imageUris() = photos.mapTo(mutableSetOf()) { it.uri }.apply { background.uri?.let { add(it) } }
@@ -165,16 +174,22 @@ internal class DraftStore(context: Context) {
                     PhotoCrop(value(4, 0.0), value(5, 0.0), value(6, 1.0), value(7, 1.0)),
                     TileView(value(8, 1.0), value(9, .5), value(10, .5)))
             }
-            fun cuts(key: String): List<Float> {
-                val array = json.optJSONArray(key) ?: return emptyList()
-                return List(array.length()) { array.optDouble(it).toFloat() }
+            val frameArray = json.optJSONArray("gridFrames")
+            val gridFrames = if (frameArray == null) emptyList() else List(frameArray.length()) { index ->
+                val rect = frameArray.optJSONArray(index) ?: return@List null
+                if (rect.length() != 4) return@List null
+                GridFrame(rect.getDouble(0).toFloat(), rect.getDouble(1).toFloat(),
+                    rect.getDouble(2).toFloat(), rect.getDouble(3).toFloat()).takeIf { it.isValid() }
             }
+            val orderArray = json.optJSONArray("gridOrder")
+            val gridOrder = if (orderArray == null) emptyList()
+            else List(orderArray.length()) { orderArray.optInt(it, -1) }
             Draft(CanvasFormat.valueOf(json.getString("format")), Placement.valueOf(json.getString("placement")), photos,
                 PhotoBorder(json.optInt("borderPercent").coerceIn(0, 10), json.optInt("borderColor", android.graphics.Color.WHITE)),
                 json.optInt("seed"),
                 CanvasBackground(json.optInt("backgroundColor", android.graphics.Color.WHITE),
                     json.optString("backgroundUri").takeIf { it.isNotEmpty() }, json.optInt("spacing").coerceIn(0, 10)),
-                GridEdges(cuts("gridColumnCuts"), cuts("gridRowCuts")))
+                gridFrames, gridOrder)
         }.getOrNull()
     }
 
@@ -190,8 +205,14 @@ internal class DraftStore(context: Context) {
             .put("borderPercent", draft.border.percent).put("borderColor", draft.border.color)
             .put("seed", draft.seed).put("backgroundColor", draft.background.color)
             .put("backgroundUri", draft.background.uri).put("spacing", draft.background.spacing)
-            .put("gridColumnCuts", JSONArray().apply { draft.grid.columnSplits.forEach { put(it.toDouble()) } })
-            .put("gridRowCuts", JSONArray().apply { draft.grid.rowSplits.forEach { put(it.toDouble()) } })
+            .put("gridFrames", JSONArray().apply {
+                draft.gridFrames.forEach { frame ->
+                    put(if (frame == null) JSONObject.NULL else JSONArray().apply {
+                        for (number in listOf(frame.left, frame.top, frame.right, frame.bottom)) put(number.toDouble())
+                    })
+                }
+            })
+            .put("gridOrder", JSONArray().apply { draft.gridOrder.forEach { put(it) } })
         prefs.edit().putString("draft", json.toString()).apply()
     }
 }

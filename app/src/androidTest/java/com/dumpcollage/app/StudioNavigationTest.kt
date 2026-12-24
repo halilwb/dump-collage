@@ -112,7 +112,7 @@ class StudioNavigationTest {
         check(store.read()?.photos?.get(1)?.tile == TileView())
     }
 
-    @Test fun gridDividersDragIndependentlyOnCanvas() {
+    @Test fun gridPhotoEdgeDragResizesOnlyThatPhotoAndRaisesIt() {
         val store = DraftStore(studio.activity)
         val photo = CanvasPhoto("file:///grid-missing.png")
         store.save(Draft(CanvasFormat.Square, Placement.Grid, List(4) { photo }))
@@ -123,15 +123,22 @@ class StudioNavigationTest {
             swipe(Offset(width * .5f, height * .25f), Offset(width * .7f, height * .25f), durationMillis = 300)
         }
         studio.waitForIdle()
-        val columns = checkNotNull(store.read()).grid.columnCuts(2)
-        check(abs(columns.single() - .7f) < .08f) { "Column cut was $columns" }
+        val first = checkNotNull(store.read())
+        check(abs(first.frame(0).right - .7f) < .08f) { "Photo 0 frame was ${first.frame(0)}" }
+        check(abs(first.frame(1).left - .5f) < .02f && abs(first.frame(1).right - 1f) < .02f) {
+            "Neighbour frame changed: ${first.frame(1)}"
+        }
+        check(first.drawOrder().last() == 0)
         canvas.performTouchInput {
-            swipe(Offset(width * .25f, height * .5f), Offset(width * .25f, height * .3f), durationMillis = 300)
+            swipe(Offset(width * .25f, height * .5f), Offset(width * .25f, height * .62f), durationMillis = 300)
         }
         studio.waitForIdle()
-        val rows = checkNotNull(store.read()).grid.rowCuts(2)
-        check(abs(rows.single() - .3f) < .08f) { "Row cut was $rows" }
-        check(abs(checkNotNull(store.read()).grid.columnCuts(2).single() - .7f) < .08f)
+        val second = checkNotNull(store.read())
+        check(abs(second.frame(0).bottom - .62f) < .08f) { "Photo 0 frame was ${second.frame(0)}" }
+        check(abs(second.frame(2).top - .5f) < .02f && abs(second.frame(2).bottom - 1f) < .02f) {
+            "Neighbour frame changed: ${second.frame(2)}"
+        }
+        check(second.drawOrder().last() == 0)
     }
 
     @Test fun longPressThumbnailAsksToRemoveAndUndoRestoresIt() {

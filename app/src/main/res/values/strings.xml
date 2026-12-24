@@ -1,5 +1,5 @@
 <resources>
-    <string name="grid_edge_hint">Grid: drag a line or a white handle to resize columns and rows. Photo %1$d selected.</string>
+    <string name="grid_edge_hint">Grid: drag a white handle on photo %1$d to resize it on its own. Enlarged photos overlap their neighbours.</string>
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>
     <string name="swap">Swap</string>

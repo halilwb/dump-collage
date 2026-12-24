@@ -14,7 +14,7 @@ Serbest düzende fotoğrafa dokunup **Fotoğrafı kırp** seçeneğini açın. Y
 
 **Ekle** ile galeriden bir veya birden fazla fotoğraf seçebilirsiniz. Şablonlarda **Takas**’a dokunup fotoğrafı başka hücreye sürükleyin veya sırayla iki hücreye dokunun. **Geri al / Yinele**, toplu ekleme ve takas dahil son 30 düzenleme adımını destekler. Bir sürükleme veya yakınlaştırma tek adımdır. Geçmiş yeni kolaj başlatılana veya uygulama işlemi sonlanana kadar tutulur.
 
-**Izgara** düzeninde her sütun ve satır arasındaki beyaz tutamaçları sürükleyerek hücre sınırlarını yatayda ve dikeyde ayrı ayrı değiştirebilirsiniz. Izgara çizgisine yakın herhangi bir yerden de sürüklenebilir; sonuç taslak, PDF ve PNG çıktısında korunur. Fotoğraf ekleyip çıkarınca ızgara eşit hücrelere döner.
+**Izgara** düzeninde seçili fotoğrafın dört kenarındaki beyaz tutamaçları sürükleyerek yalnızca o fotoğrafın boyutunu yatayda ve dikeyde ayrı ayrı değiştirebilirsiniz. Komşu fotoğrafların çerçevesi değişmez; büyüyen fotoğraf diğerlerinin üzerine çıkar. Sonuç taslak, PDF ve PNG çıktısında korunur. Fotoğraf ekleyip çıkarınca ızgara eşit hücrelere döner.
 
 Küçük önizlemeye **uzun basınca** o fotoğraf için kaldırma onayı açılır; yanlışlıkla silinen fotoğraf **Geri al** ile yerine döner.
 
