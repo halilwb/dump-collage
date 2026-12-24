@@ -1,6 +1,8 @@
 # Dump Collage
 
-Dump Collage, baskı ve sosyal medya için tasarlanan bir native Android kolaj editörü projesidir. A4 veya sosyal medya tuvaline galeriden birden fazla fotoğraf eklenebilir. Tuvalin altındaki numaralardan bir fotoğraf seçip tek parmakla taşıyabilir, iki parmakla ölçekleyebilir veya yerleşimini koruyarak değiştirebilirsiniz. Dışa aktarma ve kalıcı taslak kaydı henüz uygulanmadı.
+Dump Collage, baskı ve sosyal medya için bir Android kolaj editörüdür. **Yerleşim** menüsünden serbest, yan yana, alt alta veya ızgara düzenini seçebilirsiniz. Şablonlar eklenen fotoğrafları sırayla hücrelere yerleştirir ve ortadan kırpar. Serbest düzende numarası seçilen fotoğraf tek parmakla taşınır ve iki parmakla ölçeklenir.
+
+**Dışa aktar** menüsünden dikey/yatay A4 için tek sayfalık PDF veya 300 ppi PNG (2480 × 3508 px veya tersi) kaydedebilirsiniz. Sosyal medya çıktıları PNG olarak kaydedilir: hikâye 1080 × 1920, kare 1080 × 1080, geniş 1920 × 1080 px. Son kolaj cihazda otomatik saklanır; ana ekrandan devam edebilir veya yeni bir tuval seçebilirsiniz.
 
 ## Çalıştırma
 
@@ -8,8 +10,4 @@ Projeyi Android Studio'da açıp Gradle senkronizasyonundan sonra `app` modülü
 
 ## Planlanan özellikler
 
-- **A4 baskı:** Dikey veya yatay, gerçek 210 × 297 mm sayfa ölçüsünde PDF ya da 300 ppi PNG. Çıktı, ekran önizlemesi yerine orijinal fotoğraflardan üretilecek.
-- **Sosyal medya:** Instagram Story ve gönderi, X (Twitter) gönderisi, 9:16 ve 16:9 tuvaller için PNG çıktısı.
-- **Düzenleme:** Kolaj şablonları, serbest fotoğraf yerleşimi, ayarlanabilir kenarlıklar ve bulanıklaştırılabilen arka plan fotoğrafı.
-- **Taslaklar:** Otomatik yerel kayıt; açılışta önceki projeye devam etme veya yeni proje başlatma.
-- **Arayüz:** Kotlin, Jetpack Compose ve Material 3 Expressive; Türkçe ve İngilizce dil desteği.
+- Ayarlanabilir kenarlıklar ve bulanıklaştırılabilen arka plan fotoğrafı.

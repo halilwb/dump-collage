@@ -1,4 +1,18 @@
 <resources>
+    <string name="replace_draft">Replace the saved collage with a new one?</string>
+    <string name="start_new">Start new collage</string>
+    <string name="resume_draft">Resume last collage</string>
+    <string name="layout_choice">Layout: %1$s</string>
+    <string name="free">Free</string>
+    <string name="side_by_side">Side by side</string>
+    <string name="stacked">Stacked</string>
+    <string name="grid">Grid</string>
+    <string name="export_file">Export</string>
+    <string name="saving">Saving…</string>
+    <string name="saved">File saved</string>
+    <string name="export_error">Could not save. Check the photos and destination, then try again.</string>
+    <string name="save_png">Save PNG</string>
+    <string name="save_pdf">Save A4 PDF</string>
     <string name="app_name" translatable="false">Dump Collage</string>
     <string name="choose_canvas">Choose a canvas</string>
     <string name="a4_portrait">A4 · Portrait</string>

@@ -18,6 +18,14 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Enable Android emulator acceleration
+        run: sudo chmod a+rw /dev/kvm
+      - name: Test exports on Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          script: ./gradlew :app:connectedDebugAndroidTest
       - name: Build release APK
         run: ./gradlew :app:assembleRelease
       - name: Sign and verify APK

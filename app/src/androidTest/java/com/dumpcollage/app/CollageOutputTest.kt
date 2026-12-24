@@ -1,0 +1,91 @@
+package com.dumpcollage.app
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class CollageOutputTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
+    private fun photo(color: Int): CanvasPhoto {
+        val file = File.createTempFile("source", ".png", context.cacheDir)
+        val bitmap = Bitmap.createBitmap(40, 20, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(color)
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+        return CanvasPhoto(Uri.fromFile(file).toString())
+    }
+
+    @Test fun templatesAndFreePlacementUseTheOriginalPhotos() = runBlocking {
+        val red = photo(Color.RED)
+        val blue = photo(Color.BLUE).copy(centerX = 0.75f, scale = 0.5f)
+        val output = File(context.cacheDir, "test.png")
+        for (placement in Placement.entries) {
+            val draft = Draft(CanvasFormat.Square, placement, listOf(red, blue))
+            exportCollage(context, draft, false, Uri.fromFile(output))
+            val bitmap = BitmapFactory.decodeFile(output.path)
+            assertEquals(1080, bitmap.width)
+            assertEquals(1080, bitmap.height)
+            if (placement == Placement.Column) {
+                assertEquals(Color.RED, bitmap.getPixel(540, 270))
+                assertEquals(Color.BLUE, bitmap.getPixel(540, 810))
+            } else {
+                assertEquals(Color.RED, bitmap.getPixel(270, 540))
+                assertEquals(Color.BLUE, bitmap.getPixel(810, 540))
+            }
+            bitmap.recycle()
+        }
+    }
+
+    @Test fun gridReflowsWhenPhotoCountChangesAndDraftRestoresFreeTransforms() {
+        val first = photo(Color.RED).copy(centerX = 0.3f, centerY = 0.7f, scale = 1.5f)
+        val draft = Draft(CanvasFormat.Story, Placement.Grid, listOf(first, first, first))
+        assertEquals(android.graphics.RectF(0f, 0.5f, 0.5f, 1f), Placement.Grid.frame(first, 2, 3))
+        assertEquals(android.graphics.RectF(0.5f, 0f, 1f, 1f), Placement.Grid.frame(first, 1, 2))
+        DraftStore(context).save(draft)
+        assertEquals(draft, DraftStore(context).read())
+    }
+
+    @Test fun a4FilesKeepPrintSizeOrientationAndOrder() = runBlocking {
+        val photos = listOf(photo(Color.RED), photo(Color.BLUE))
+        for (format in listOf(CanvasFormat.A4Portrait, CanvasFormat.A4Landscape)) {
+            val draft = Draft(format, Placement.Row, photos)
+            val png = File(context.cacheDir, "print.png")
+            exportCollage(context, draft, false, Uri.fromFile(png))
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(png.path, bounds)
+            assertEquals(format.width, bounds.outWidth)
+            assertEquals(format.height, bounds.outHeight)
+            val header = png.readBytes().asList()
+            assertTrue(java.util.Collections.indexOfSubList(header,
+                ("pHYs".toByteArray() + byteArrayOf(0, 0, 46, 35, 0, 0, 46, 35, 1)).asList()) >= 0)
+            val pdf = File(context.cacheDir, "print.pdf")
+            exportCollage(context, draft, true, Uri.fromFile(pdf))
+            PdfRenderer(ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY)).use { renderer ->
+                assertEquals(1, renderer.pageCount)
+                renderer.openPage(0).use { page ->
+                    assertEquals(if (format == CanvasFormat.A4Portrait) 595 else 842, page.width)
+                    assertEquals(if (format == CanvasFormat.A4Portrait) 842 else 595, page.height)
+                    val bitmap = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
+                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    assertEquals(Color.RED, bitmap.getPixel(page.width / 4, page.height / 2))
+                    assertEquals(Color.BLUE, bitmap.getPixel(3 * page.width / 4, page.height / 2))
+                    bitmap.recycle()
+                }
+            }
+        }
+    }
+}
