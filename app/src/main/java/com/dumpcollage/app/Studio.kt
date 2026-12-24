@@ -1,6 +1,7 @@
 package com.dumpcollage.app
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -16,6 +17,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -46,9 +48,7 @@ internal fun StudioHome(modifier: Modifier, draft: Draft?, resume: () -> Unit, c
         Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFFFFB891), Color(0xFFE8A8CD))),
             RoundedCornerShape(24.dp)).padding(24.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                androidx.compose.runtime.CompositionLocalProvider(LocalContentColor provides Color(0xFF281B25)) {
-                    LayoutDiagram(Placement.Grid, Modifier.size(32.dp))
-                }
+                Image(painterResource(R.drawable.dump_collage_logo), contentDescription = null, modifier = Modifier.size(52.dp))
                 Text(stringResource(R.string.app_name), color = Color(0xFF281B25),
                     style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
             }

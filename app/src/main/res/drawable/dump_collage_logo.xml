@@ -1,0 +1,20 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <!-- Loaded sheet with a folded corner. -->
+    <path android:fillColor="#FFF3E4" android:strokeColor="#302331" android:strokeWidth="3"
+        android:strokeLineJoin="round" android:pathData="M18,25V9Q18,7 20,7H39L46,14V25Z" />
+    <path android:fillColor="#FFAB95" android:pathData="M38,8V15H45Z" />
+    <!-- Printer housing and paper outlet. -->
+    <path android:fillColor="#302331"
+        android:pathData="M13,19H51Q58,19 58,26V43Q58,49 52,49H12Q6,49 6,43V26Q6,19 13,19Z" />
+    <path android:fillColor="#FFAB95" android:pathData="M12,25H24V28H12Z" />
+    <path android:fillColor="#F2B6CE" android:pathData="M50,25a2,2 0,1 0,0.01,0Z" />
+    <path android:fillColor="#FFF3E4" android:strokeColor="#302331" android:strokeWidth="3"
+        android:strokeLineJoin="round" android:pathData="M18,33H46L49,55Q49.3,58 46,58H18Q14.7,58 15,55Z" />
+    <!-- Custom D on the emerging print. -->
+    <path android:fillColor="#302331"
+        android:pathData="M25,37H32C38,37 41,40.5 41,45.5S37.5,54 32,54H25ZM30,41.5V49.5H32C34.7,49.5 36,48 36,45.5S34.7,41.5 32,41.5Z" />
+</vector>
