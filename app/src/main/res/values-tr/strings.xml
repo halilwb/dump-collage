@@ -1,0 +1,15 @@
+<resources>
+    <string name="choose_canvas">Tuval seç</string>
+    <string name="a4_portrait">A4 · Dikey</string>
+    <string name="a4_landscape">A4 · Yatay</string>
+    <string name="story">Hikâye · 9:16</string>
+    <string name="square">Kare gönderi · 1:1</string>
+    <string name="wide">Geniş gönderi · 16:9</string>
+    <string name="back">Tuval seçimine dön</string>
+    <string name="preview">Tuval önizlemesi</string>
+    <string name="add_photo">Fotoğraf ekle</string>
+    <string name="change_photo">Fotoğrafı değiştir</string>
+    <string name="photo_number">Fotoğraf %1$d</string>
+    <string name="gesture_hint">Seçili fotoğrafı taşımak için sürükleyin; boyutunu iki parmakla ayarlayın.</string>
+    <string name="photo_error">Fotoğraf açılamadı. Başka bir fotoğraf deneyin.</string>
+</resources>

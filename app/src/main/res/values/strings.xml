@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name" translatable="false">Dump Collage</string>
+    <string name="choose_canvas">Choose a canvas</string>
+    <string name="a4_portrait">A4 · Portrait</string>
+    <string name="a4_landscape">A4 · Landscape</string>
+    <string name="story">Story · 9:16</string>
+    <string name="square">Square post · 1:1</string>
+    <string name="wide">Wide post · 16:9</string>
+    <string name="back">Back to canvases</string>
+    <string name="preview">Canvas preview</string>
+    <string name="add_photo">Add photo</string>
+    <string name="change_photo">Change photo</string>
+    <string name="photo_number">Photo %1$d</string>
+    <string name="gesture_hint">Drag to move the selected photo. Pinch to resize it.</string>
+    <string name="photo_error">Could not open photo. Try another.</string>
+</resources>

@@ -1,6 +1,10 @@
 # Dump Collage
 
-Dump Collage, baskı ve sosyal medya için tasarlanan bir native Android kolaj editörü projesidir. Proje başlangıç aşamasındadır; henüz çalıştırılabilir bir uygulama yoktur.
+Dump Collage, baskı ve sosyal medya için tasarlanan bir native Android kolaj editörü projesidir. A4 veya sosyal medya tuvaline galeriden birden fazla fotoğraf eklenebilir. Tuvalin altındaki numaralardan bir fotoğraf seçip tek parmakla taşıyabilir, iki parmakla ölçekleyebilir veya yerleşimini koruyarak değiştirebilirsiniz. Dışa aktarma ve kalıcı taslak kaydı henüz uygulanmadı.
+
+## Çalıştırma
+
+Projeyi Android Studio'da açıp Gradle senkronizasyonundan sonra `app` modülünü Android 6.0 veya üstü bir cihazda ya da emülatörde çalıştırın. Komut satırından debug APK oluşturmak için JDK 17 ve Android SDK Platform 35 kurulu ortamda `./gradlew assembleDebug` komutunu kullanın.
 
 ## Planlanan özellikler
 
