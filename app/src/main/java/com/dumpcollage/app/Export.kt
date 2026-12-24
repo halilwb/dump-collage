@@ -84,8 +84,19 @@ private suspend fun drawCollage(context: Context, draft: Draft, canvas: Canvas, 
         val halfH = bitmap.height * scale / 2
         canvas.save()
         canvas.clipRect(target)
-        canvas.drawBitmap(bitmap, null, RectF(target.centerX() - halfW, target.centerY() - halfH,
-            target.centerX() + halfW, target.centerY() + halfH), paint)
+        val image = RectF(target.centerX() - halfW, target.centerY() - halfH,
+            target.centerX() + halfW, target.centerY() + halfH)
+        canvas.drawBitmap(bitmap, null, image, paint)
+        if (draft.border.percent > 0) {
+            val bounds = RectF(if (crop) target else image)
+            val stroke = draft.border.width(bounds.width(), bounds.height())
+            bounds.inset(stroke / 2, stroke / 2)
+            canvas.drawRect(bounds, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = draft.border.color
+                style = Paint.Style.STROKE
+                strokeWidth = stroke
+            })
+        }
         canvas.restore()
     }
 }

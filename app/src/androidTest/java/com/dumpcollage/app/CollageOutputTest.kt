@@ -52,7 +52,7 @@ class CollageOutputTest {
 
     @Test fun gridReflowsWhenPhotoCountChangesAndDraftRestoresFreeTransforms() {
         val first = photo(Color.RED).copy(centerX = 0.3f, centerY = 0.7f, scale = 1.5f)
-        val draft = Draft(CanvasFormat.Story, Placement.Grid, listOf(first, first, first))
+        val draft = Draft(CanvasFormat.Story, Placement.Grid, listOf(first, first, first), PhotoBorder(4, Color.CYAN))
         assertEquals(android.graphics.RectF(0f, 0.5f, 0.5f, 1f), Placement.Grid.frame(first, 2, 3))
         assertEquals(android.graphics.RectF(0.5f, 0f, 1f, 1f), Placement.Grid.frame(first, 1, 2))
         DraftStore(context).save(draft)
@@ -62,7 +62,7 @@ class CollageOutputTest {
     @Test fun a4FilesKeepPrintSizeOrientationAndOrder() = runBlocking {
         val photos = listOf(photo(Color.RED), photo(Color.BLUE))
         for (format in listOf(CanvasFormat.A4Portrait, CanvasFormat.A4Landscape)) {
-            val draft = Draft(format, Placement.Row, photos)
+            val draft = Draft(format, Placement.Row, photos, PhotoBorder(5, Color.GREEN))
             val png = File(context.cacheDir, "print.png")
             exportCollage(context, draft, false, Uri.fromFile(png))
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -84,6 +84,7 @@ class CollageOutputTest {
                     // Android's PDF encoder can JPEG-compress embedded images.
                     assertPdfColor(Color.RED, bitmap.getPixel(page.width / 4, page.height / 2))
                     assertPdfColor(Color.BLUE, bitmap.getPixel(3 * page.width / 4, page.height / 2))
+                    assertPdfColor(Color.GREEN, bitmap.getPixel(3, page.height / 2))
                     bitmap.recycle()
                 }
             }

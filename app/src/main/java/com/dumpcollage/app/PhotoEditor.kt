@@ -40,6 +40,11 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
+import coil.compose.SubcomposeAsyncImageContent
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -53,6 +58,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
     var active by rememberSaveable { mutableIntStateOf(0) }
     var replace by rememberSaveable { mutableStateOf(false) }
     var showLayouts by remember { mutableStateOf(false) }
+    var showBorder by rememberSaveable { mutableStateOf(false) }
     var showExport by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -90,6 +96,11 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                 active = updated.lastIndex
             }
             onChange(draft.copy(photos = updated))
+        }
+    }
+    if (showBorder) {
+        ModalBottomSheet(onDismissRequest = { showBorder = false }) {
+            BorderControls(draft.border) { onChange(draft.copy(border = it)) }
         }
     }
     if (showLayouts) {
@@ -183,6 +194,20 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                         contentDescription = stringResource(R.string.photo_number, index + 1),
                         modifier = placement,
                         contentScale = if (free) ContentScale.Fit else ContentScale.Crop,
+                        success = {
+                            val source = painter.intrinsicSize
+                            SubcomposeAsyncImageContent(modifier = Modifier.fillMaxSize().drawWithContent {
+                                drawContent()
+                                if (draft.border.percent == 0) return@drawWithContent
+                                val bounds = if (free && source != Size.Unspecified && source.minDimension > 0f) {
+                                    source * minOf(size.width / source.width, size.height / source.height)
+                                } else size
+                                val stroke = draft.border.width(bounds.width, bounds.height)
+                                drawRect(Color(draft.border.color),
+                                    Offset((size.width - bounds.width + stroke) / 2, (size.height - bounds.height + stroke) / 2),
+                                    Size(bounds.width - stroke, bounds.height - stroke), style = Stroke(stroke))
+                            })
+                        },
                         error = {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Text(stringResource(R.string.photo_error), color = Color.Black)
@@ -214,6 +239,9 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                 }) { Icon(Icons.Default.Add, null) }
                 EditorTool(stringResource(R.string.layouts), onClick = { showLayouts = true }) {
                     LayoutDiagram(draft.placement, Modifier.size(24.dp))
+                }
+                EditorTool(stringResource(R.string.photo_border), onClick = { showBorder = true }) {
+                    Spacer(Modifier.size(24.dp).border(3.dp, LocalContentColor.current))
                 }
                 EditorTool(stringResource(R.string.change_photo), enabled = photos.isNotEmpty(), onClick = {
                     replace = true

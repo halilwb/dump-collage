@@ -44,7 +44,12 @@ internal enum class Placement(val label: Int) {
     }
 }
 
-internal data class Draft(val format: CanvasFormat, val placement: Placement, val photos: List<CanvasPhoto>)
+internal data class PhotoBorder(val percent: Int = 0, val color: Int = android.graphics.Color.WHITE) {
+    fun width(w: Float, h: Float) = minOf(w, h) * percent / 100f
+}
+
+internal data class Draft(val format: CanvasFormat, val placement: Placement, val photos: List<CanvasPhoto>,
+    val border: PhotoBorder = PhotoBorder())
 
 internal class DraftStore(context: Context) {
     private val prefs = context.getSharedPreferences("collage", Context.MODE_PRIVATE)
@@ -58,7 +63,8 @@ internal class DraftStore(context: Context) {
                 List(items.length()) { index ->
                     val item = items.getJSONArray(index)
                     CanvasPhoto(item.getString(0), item.getDouble(1).toFloat(), item.getDouble(2).toFloat(), item.getDouble(3).toFloat())
-                })
+                }, PhotoBorder(json.optInt("borderPercent").coerceIn(0, 10),
+                    json.optInt("borderColor", android.graphics.Color.WHITE)))
         }.getOrNull()
     }
 
@@ -68,6 +74,7 @@ internal class DraftStore(context: Context) {
             items.put(JSONArray().put(it.uri).put(it.centerX.toDouble()).put(it.centerY.toDouble()).put(it.scale.toDouble()))
         }
         val json = JSONObject().put("format", draft.format.name).put("placement", draft.placement.name).put("photos", items)
+            .put("borderPercent", draft.border.percent).put("borderColor", draft.border.color)
         prefs.edit().putString("draft", json.toString()).apply()
     }
 }
