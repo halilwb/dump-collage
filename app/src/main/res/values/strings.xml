@@ -1,4 +1,9 @@
 <resources>
+    <string name="new_collage">New collage</string>
+    <string name="print_formats">For print</string>
+    <string name="screen_formats">For screens</string>
+    <string name="add_short">Add</string>
+    <string name="replace_short">Replace</string>
     <string name="photo_border">Border</string>
     <string name="border_width">Thickness: %1$d%% (0 = off)</string>
     <string name="border_hex">Color (RRGGBB)</string>

@@ -1,4 +1,9 @@
 <resources>
+    <string name="new_collage">Yeni kolaj</string>
+    <string name="print_formats">Baskı için</string>
+    <string name="screen_formats">Ekran için</string>
+    <string name="add_short">Ekle</string>
+    <string name="replace_short">Değiştir</string>
     <string name="photo_border">Kenarlık</string>
     <string name="border_width">Kalınlık: %%%1$d (0 = kapalı)</string>
     <string name="border_hex">Renk (RRGGBB)</string>

@@ -21,6 +21,8 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.ui.draw.clip
 import coil.compose.AsyncImage
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -49,7 +51,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val latest by rememberUpdatedState(draft)
@@ -106,25 +108,40 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
     if (showLayouts) {
         ModalBottomSheet(onDismissRequest = { showLayouts = false }) {
             Text(stringResource(R.string.layouts), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleLarge)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Placement.entries.forEach { mode ->
-                    FilterChip(selected = draft.placement == mode, onClick = {
-                        onChange(draft.copy(placement = mode))
-                        showLayouts = false
-                    }, label = {
-                        Column(Modifier.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            LayoutDiagram(mode, Modifier.size(32.dp))
-                            Text(stringResource(mode.label))
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Placement.entries.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        pair.forEach { mode ->
+                            val selected = draft.placement == mode
+                            Surface(selected = selected, onClick = {
+                                onChange(draft.copy(placement = mode))
+                                showLayouts = false
+                            }, modifier = Modifier.weight(1f),
+                                shape = if (selected) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.medium,
+                                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest) {
+                                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        LayoutDiagram(mode, Modifier.size(32.dp))
+                                        if (selected) Icon(Icons.Default.Check, null)
+                                    }
+                                    Text(stringResource(mode.label), style = MaterialTheme.typography.titleSmall)
+                                }
+                            }
                         }
-                    })
+                    }
                 }
             }
         }
     }
     Column(modifier) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
-            Text(stringResource(format.label), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalIconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(format.label), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(draft.placement.label), style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Box {
                 Button(enabled = photos.isNotEmpty() && !exporting, onClick = { showExport = true }) {
                     Text(stringResource(if (exporting) R.string.saving else R.string.export_file))
@@ -142,7 +159,8 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
             }
         }
         Box(
-            Modifier.fillMaxWidth().weight(1f).background(Color(0xFF101014)).padding(12.dp),
+            Modifier.fillMaxWidth().weight(1f).padding(horizontal = 8.dp)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.extraLarge).padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
             Box(
@@ -231,9 +249,9 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                 }
             }
         }
-        Surface(color = MaterialTheme.colorScheme.surface) {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                EditorTool(stringResource(R.string.add_photo), onClick = {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+            HorizontalFloatingToolbar(expanded = true, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                EditorTool(stringResource(R.string.add_short), onClick = {
                     replace = false
                     picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
                 }) { Icon(Icons.Default.Add, null) }
@@ -243,7 +261,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                 EditorTool(stringResource(R.string.photo_border), onClick = { showBorder = true }) {
                     Spacer(Modifier.size(24.dp).border(3.dp, LocalContentColor.current))
                 }
-                EditorTool(stringResource(R.string.change_photo), enabled = photos.isNotEmpty(), onClick = {
+                EditorTool(stringResource(R.string.replace_short), enabled = photos.isNotEmpty(), onClick = {
                     replace = true
                     picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
                 }) { Icon(Icons.Default.Edit, null) }

@@ -9,6 +9,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -28,9 +31,13 @@ internal fun BorderControls(border: PhotoBorder, update: (PhotoBorder) -> Unit) 
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.photo_border), style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(R.string.border_width, border.percent))
-        Slider(value = border.percent.toFloat(), onValueChange = { update(border.copy(percent = it.roundToInt())) },
-            valueRange = 0f..10f, steps = 9)
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+                Text(stringResource(R.string.border_width, border.percent), style = MaterialTheme.typography.titleMedium)
+                Slider(value = border.percent.toFloat(), onValueChange = { update(border.copy(percent = it.roundToInt())) },
+                    valueRange = 0f..10f, steps = 9)
+            }
+        }
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             swatches.forEach { value ->
                 val argb = android.graphics.Color.parseColor("#$value")
@@ -41,6 +48,8 @@ internal fun BorderControls(border: PhotoBorder, update: (PhotoBorder) -> Unit) 
                     Spacer(Modifier.size(36.dp).background(Color(argb), CircleShape)
                         .border(if (border.color == argb) 3.dp else 1.dp,
                             if (border.color == argb) MaterialTheme.colorScheme.primary else Color.Gray, CircleShape))
+                    if (border.color == argb) Icon(Icons.Default.Check, null,
+                        tint = if (Color(argb).luminance() > 0.179f) Color.Black else Color.White)
                 }
             }
         }
