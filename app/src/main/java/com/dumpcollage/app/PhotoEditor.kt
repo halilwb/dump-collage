@@ -22,7 +22,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.draw.clip
 import coil.compose.AsyncImage
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.horizontalScroll
@@ -36,16 +36,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
-import coil.compose.SubcomposeAsyncImageContent
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -60,6 +60,13 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
     val photos = draft.photos
     val format = draft.format
     var active by rememberSaveable { mutableIntStateOf(0) }
+    val aspects = remember { mutableStateMapOf<String, Float>() }
+    var showActions by rememberSaveable { mutableStateOf(false) }
+    var cropping by rememberSaveable { mutableStateOf(false) }
+    fun updatePhoto(index: Int, photo: CanvasPhoto) {
+        val state = latest
+        onChange(state.copy(photos = state.photos.toMutableList().apply { set(index, photo) }))
+    }
     var pickTarget by rememberSaveable { mutableStateOf(PickTarget.Add) }
     var confirmRemoval by rememberSaveable { mutableStateOf(false) }
     var showBackground by rememberSaveable { mutableStateOf(false) }
@@ -99,12 +106,19 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                 onChange(draft.copy(background = draft.background.copy(uri = uri.toString())))
                 return@rememberLauncherForActivityResult
             } else if (pickTarget == PickTarget.Replace) {
-                updated[active] = updated[active].copy(uri = uri.toString())
+                updated[active] = updated[active].copy(uri = uri.toString(), crop = PhotoCrop(), tile = TileView())
             } else {
                 updated.add(CanvasPhoto(uri.toString(), scale = if (updated.isEmpty()) 1f else 0.6f))
                 active = updated.lastIndex
             }
             onChange(draft.copy(photos = updated))
+        }
+    }
+    val selected = photos.getOrNull(active)
+    if (cropping && selected != null && aspects[selected.uri] != null) {
+        CropDialog(selected, aspects.getValue(selected.uri), dismiss = { cropping = false }) { crop ->
+            updatePhoto(active, selected.copy(crop = crop))
+            cropping = false
         }
     }
     if (confirmRemoval) {
@@ -193,25 +207,9 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
             contentAlignment = Alignment.Center
         ) {
             Box(
-                Modifier.aspectRatio(format.ratio).clipToBounds().background(Color(draft.background.color))
-                    .pointerInput(active, draft.placement) {
-                        if (latest.placement != Placement.Free) return@pointerInput
-                        detectTransformGestures { focus, pan, zoom, _ ->
-                            val state = latest
-                            val current = state.photos.getOrNull(active) ?: return@detectTransformGestures
-                            val scale = (current.scale * zoom).coerceIn(0.1f, 8f)
-                            val factor = scale / current.scale
-                            // Keep the point under the fingers stationary while zooming.
-                            val x = focus.x / size.width
-                            val y = focus.y / size.height
-                            val moved = current.copy(
-                                centerX = (x + (current.centerX - x) * factor + pan.x / size.width).coerceIn(0f, 1f),
-                                centerY = (y + (current.centerY - y) * factor + pan.y / size.height).coerceIn(0f, 1f),
-                                scale = scale
-                            )
-                            onChange(state.copy(photos = ArrayList(state.photos).apply { set(active, moved) }))
-                        }
-                    }
+                Modifier.aspectRatio(format.ratio).testTag("collage-canvas").clipToBounds().background(Color(draft.background.color))
+                    .editPhotos(draft.placement, photos.map { it.uri }, { aspects[it] }, { latest },
+                        select = { active = it }, tapped = { showActions = true }, move = ::updatePhoto)
             ) {
                 draft.background.uri?.let { uri ->
                     SubcomposeAsyncImage(model = uri, contentDescription = stringResource(R.string.background),
@@ -247,18 +245,29 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                         modifier = placement,
                         contentScale = if (free) ContentScale.Fit else ContentScale.Crop,
                         success = {
-                            val source = painter.intrinsicSize
-                            SubcomposeAsyncImageContent(modifier = Modifier.fillMaxSize().drawWithContent {
-                                drawContent()
-                                if (draft.border.percent == 0) return@drawWithContent
-                                val bounds = if (free && source != Size.Unspecified && source.minDimension > 0f) {
-                                    source * minOf(size.width / source.width, size.height / source.height)
-                                } else size
-                                val stroke = draft.border.width(bounds.width, bounds.height)
-                                drawRect(Color(draft.border.color),
-                                    Offset((size.width - bounds.width + stroke) / 2, (size.height - bounds.height + stroke) / 2),
-                                    Size(bounds.width - stroke, bounds.height - stroke), style = Stroke(stroke))
-                            })
+                            val imagePainter = painter
+                            val source = imagePainter.intrinsicSize
+                            if (source != Size.Unspecified && source.minDimension > 0f) {
+                                val aspect = source.width / source.height
+                                SideEffect { aspects[photo.uri] = aspect }
+                                Canvas(Modifier.fillMaxSize().testTag("canvas-photo-$index")) {
+                                    val target = android.graphics.RectF(0f, 0f, size.width, size.height)
+                                    val framing = photo.framing(target, aspect, !free)
+                                    val visible = framing.visible
+                                    val image = framing.image
+                                    clipRect(visible.left, visible.top, visible.right, visible.bottom) {
+                                        translate(image.left, image.top) {
+                                            with(imagePainter) { draw(Size(image.width(), image.height())) }
+                                        }
+                                    }
+                                    if (draft.border.percent > 0) {
+                                        val stroke = draft.border.width(visible.width(), visible.height())
+                                        drawRect(Color(draft.border.color),
+                                            Offset(visible.left + stroke / 2, visible.top + stroke / 2),
+                                            Size(visible.width() - stroke, visible.height() - stroke), style = Stroke(stroke))
+                                    }
+                                }
+                            }
                         },
                         error = {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -270,6 +279,15 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
             }
         }
         if (photos.isNotEmpty()) {
+            if (showActions && selected != null) {
+                if (draft.placement == Placement.Free) {
+                    FilledTonalButton(onClick = { cropping = true }, enabled = aspects[selected.uri] != null,
+                        modifier = Modifier.padding(horizontal = 12.dp)) {
+                        Text(stringResource(R.string.crop_selected, active + 1))
+                    }
+                } else Text(stringResource(R.string.tile_gesture, active + 1), Modifier.padding(horizontal = 12.dp),
+                    style = MaterialTheme.typography.labelMedium)
+            }
             val strip = rememberLazyListState()
             LaunchedEffect(active) { strip.animateScrollToItem(active) }
             LazyRow(state = strip, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -277,7 +295,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                     val shape = RoundedCornerShape(8.dp)
                     AsyncImage(model = photo.uri, contentDescription = stringResource(R.string.photo_number, index + 1),
                         contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(shape)
-                            .selectable(selected = active == index, onClick = { active = index })
+                            .selectable(selected = active == index, onClick = { active = index; showActions = true })
                             .border(2.dp, if (active == index) MaterialTheme.colorScheme.primary else Color.Transparent, shape)
                     )
                 }

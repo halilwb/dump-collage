@@ -66,27 +66,23 @@ internal suspend fun exportCollage(context: Context, draft: Draft, pdf: Boolean,
 private suspend fun drawCollage(context: Context, draft: Draft, canvas: Canvas, width: Int, height: Int) {
     canvas.drawColor(draft.background.color)
     val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-    suspend fun drawImage(uri: String, frame: RectF, crop: Boolean, border: PhotoBorder) {
+    suspend fun drawImage(photo: CanvasPhoto, frame: RectF, tiled: Boolean, border: PhotoBorder) {
         val target = RectF(frame.left * width, frame.top * height, frame.right * width, frame.bottom * height)
-        val request = ImageRequest.Builder(context).data(uri).allowHardware(false)
+        val scaleX = if (tiled) photo.tile.zoom else 1f / (photo.crop.right - photo.crop.left)
+        val scaleY = if (tiled) photo.tile.zoom else 1f / (photo.crop.bottom - photo.crop.top)
+        val request = ImageRequest.Builder(context).data(photo.uri).allowHardware(false)
             .memoryCachePolicy(CachePolicy.DISABLED)
-            .size((frame.width() * draft.format.width).toInt().coerceIn(1, 4096),
-                (frame.height() * draft.format.height).toInt().coerceIn(1, 4096))
-            .scale(if (crop) Scale.FILL else Scale.FIT).build()
+            .size((frame.width() * draft.format.width * scaleX).toInt().coerceIn(1, 4096),
+                (frame.height() * draft.format.height * scaleY).toInt().coerceIn(1, 4096))
+            .scale(if (tiled) Scale.FILL else Scale.FIT).build()
         val result = context.imageLoader.execute(request) as? SuccessResult ?: error("Unreadable photo")
         val bitmap = result.drawable.toBitmap()
-        val sx = target.width() / bitmap.width
-        val sy = target.height() / bitmap.height
-        val scale = if (crop) maxOf(sx, sy) else minOf(sx, sy)
-        val halfW = bitmap.width * scale / 2
-        val halfH = bitmap.height * scale / 2
+        val framing = photo.framing(target, bitmap.width.toFloat() / bitmap.height, tiled)
         canvas.save()
-        canvas.clipRect(target)
-        val image = RectF(target.centerX() - halfW, target.centerY() - halfH,
-            target.centerX() + halfW, target.centerY() + halfH)
-        canvas.drawBitmap(bitmap, null, image, paint)
+        canvas.clipRect(framing.visible)
+        canvas.drawBitmap(bitmap, null, framing.image, paint)
         if (border.percent > 0) {
-            val bounds = RectF(if (crop) target else image)
+            val bounds = RectF(framing.visible)
             val stroke = border.width(bounds.width(), bounds.height())
             bounds.inset(stroke / 2, stroke / 2)
             canvas.drawRect(bounds, Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -97,9 +93,9 @@ private suspend fun drawCollage(context: Context, draft: Draft, canvas: Canvas, 
         }
         canvas.restore()
     }
-    draft.background.uri?.let { drawImage(it, RectF(0f, 0f, 1f, 1f), true, PhotoBorder()) }
+    draft.background.uri?.let { drawImage(CanvasPhoto(it), RectF(0f, 0f, 1f, 1f), true, PhotoBorder()) }
     draft.photos.forEachIndexed { index, photo ->
-        drawImage(photo.uri, draft.frame(index), draft.placement != Placement.Free, draft.border)
+        drawImage(photo, draft.frame(index), draft.placement != Placement.Free, draft.border)
     }
 }
 

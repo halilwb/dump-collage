@@ -6,6 +6,13 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.pinch
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
@@ -66,5 +73,35 @@ class StudioNavigationTest {
         studio.onNode(hasText(remove) and hasAnyAncestor(isDialog())).performClick()
         studio.onNodeWithText(remove).assertIsNotEnabled()
         check(store.read() == draft.copy(photos = emptyList()))
+    }
+
+    @Test fun canvasTapOffersCropAndPinchAndDragEditOnlyTheTouchedTile() {
+        fun text(id: Int) = studio.activity.getString(id)
+        val file = java.io.File(studio.activity.cacheDir, "touch-test.png")
+        val bitmap = Bitmap.createBitmap(80, 40, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(android.graphics.Color.RED)
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+        val photo = CanvasPhoto(android.net.Uri.fromFile(file).toString())
+        val store = DraftStore(studio.activity)
+        store.save(Draft(CanvasFormat.Square, Placement.Free, listOf(photo, photo.copy(scale = .3f))))
+        studio.activityRule.scenario.recreate()
+        studio.onNodeWithText(text(R.string.resume_draft), substring = true).performClick()
+        studio.waitUntil(10000) { studio.onAllNodesWithTag("canvas-photo-1", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        val canvas = studio.onNodeWithTag("collage-canvas")
+        canvas.performTouchInput { click(center) }
+        studio.onNodeWithText(studio.activity.getString(R.string.crop_selected, 2)).performClick()
+        studio.onNodeWithText(text(R.string.apply_crop)).performClick()
+        studio.onNodeWithText(text(R.string.layouts)).performClick()
+        studio.onNodeWithText(text(R.string.side_by_side)).performClick()
+        canvas.performTouchInput {
+            val point = Offset(width * .75f, height * .5f)
+            pinch(point - Offset(10f, 0f), point + Offset(10f, 0f), point - Offset(32f, 0f), point + Offset(32f, 0f))
+        }
+        canvas.performTouchInput { swipe(Offset(width * .70f, center.y), Offset(width * .87f, center.y)) }
+        studio.waitForIdle()
+        val restored = checkNotNull(store.read())
+        check(restored.photos[0].tile == TileView())
+        check(restored.photos[1].tile.zoom > 1f && restored.photos[1].tile.x < .5f)
     }
 }

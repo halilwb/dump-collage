@@ -1,4 +1,11 @@
 <resources>
+    <string name="crop">Crop photo</string>
+    <string name="crop_selected">Crop photo %1$d</string>
+    <string name="apply_crop">Apply</string>
+    <string name="crop_horizontal">Left and right edges</string>
+    <string name="crop_vertical">Top and bottom edges</string>
+    <string name="crop_reset">Restore full photo</string>
+    <string name="tile_gesture">Photo %1$d: Drag to move; pinch to zoom.</string>
     <string name="background">Background</string>
     <string name="background_image">Choose background photo</string>
     <string name="clear_background">Reset background</string>

@@ -22,7 +22,9 @@ internal data class CanvasPhoto(
     val uri: String,
     val centerX: Float = 0.5f,
     val centerY: Float = 0.5f,
-    val scale: Float = 1f
+    val scale: Float = 1f,
+    val crop: PhotoCrop = PhotoCrop(),
+    val tile: TileView = TileView()
 )
 
 internal enum class Placement(val label: Int) {
@@ -119,7 +121,10 @@ internal class DraftStore(context: Context) {
             Draft(CanvasFormat.valueOf(json.getString("format")), Placement.valueOf(json.getString("placement")),
                 List(items.length()) { index ->
                     val item = items.getJSONArray(index)
-                    CanvasPhoto(item.getString(0), item.getDouble(1).toFloat(), item.getDouble(2).toFloat(), item.getDouble(3).toFloat())
+                    fun value(i: Int, default: Double) = item.optDouble(i, default).toFloat()
+                    CanvasPhoto(item.getString(0), item.getDouble(1).toFloat(), item.getDouble(2).toFloat(), item.getDouble(3).toFloat(),
+                        PhotoCrop(value(4, 0.0), value(5, 0.0), value(6, 1.0), value(7, 1.0)),
+                        TileView(value(8, 1.0), value(9, .5), value(10, .5)))
                 }, PhotoBorder(json.optInt("borderPercent").coerceIn(0, 10),
                     json.optInt("borderColor", android.graphics.Color.WHITE)), json.optInt("seed"),
                 CanvasBackground(json.optInt("backgroundColor", android.graphics.Color.WHITE),
@@ -130,7 +135,10 @@ internal class DraftStore(context: Context) {
     fun save(draft: Draft) {
         val items = JSONArray()
         draft.photos.forEach {
-            items.put(JSONArray().put(it.uri).put(it.centerX.toDouble()).put(it.centerY.toDouble()).put(it.scale.toDouble()))
+            val item = JSONArray().put(it.uri)
+            for (number in listOf(it.centerX, it.centerY, it.scale, it.crop.left, it.crop.top, it.crop.right,
+                it.crop.bottom, it.tile.zoom, it.tile.x, it.tile.y)) item.put(number.toDouble())
+            items.put(item)
         }
         val json = JSONObject().put("format", draft.format.name).put("placement", draft.placement.name).put("photos", items)
             .put("borderPercent", draft.border.percent).put("borderColor", draft.border.color)

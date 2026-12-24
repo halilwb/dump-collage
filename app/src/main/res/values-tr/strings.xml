@@ -1,4 +1,11 @@
 <resources>
+    <string name="crop">Fotoğrafı kırp</string>
+    <string name="crop_selected">%1$d. fotoğrafı kırp</string>
+    <string name="apply_crop">Uygula</string>
+    <string name="crop_horizontal">Sol ve sağ kenar</string>
+    <string name="crop_vertical">Üst ve alt kenar</string>
+    <string name="crop_reset">Tam fotoğrafa dön</string>
+    <string name="tile_gesture">%1$d. fotoğraf: Taşımak için sürükle, yakınlaştırmak için iki parmak kullan.</string>
     <string name="background">Arka plan</string>
     <string name="background_image">Galeriden arka plan seç</string>
     <string name="clear_background">Arka planı sıfırla</string>

@@ -123,4 +123,28 @@ class CollageOutputTest {
             assertEquals(reference.toDouble(), observed.toDouble(), 4.0)
         }
     }
+
+    @Test fun cropAndTilePanExportDifferentPartsOfTheSameSource() = runBlocking {
+        val source = File(context.cacheDir, "two-halves.png")
+        val image = Bitmap.createBitmap(100, 50, Bitmap.Config.ARGB_8888)
+        image.eraseColor(Color.RED)
+        android.graphics.Canvas(image).drawRect(50f, 0f, 100f, 50f, android.graphics.Paint().apply { color = Color.BLUE })
+        source.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        image.recycle()
+        val first = CanvasPhoto(Uri.fromFile(source).toString(), centerX = .25f, scale = .5f,
+            crop = PhotoCrop(0f, 0f, .5f, 1f), tile = TileView(2f, 0f, .5f))
+        val second = first.copy(centerX = .75f, crop = PhotoCrop(.5f, 0f, 1f, 1f), tile = TileView(2f, 1f, .5f))
+        for (mode in listOf(Placement.Free, Placement.Row)) {
+            val draft = Draft(CanvasFormat.Square, mode, listOf(first, second))
+            DraftStore(context).save(draft)
+            val restored = checkNotNull(DraftStore(context).read())
+            assertEquals(draft, restored)
+            val output = File(context.cacheDir, "framing.png")
+            exportCollage(context, restored, false, Uri.fromFile(output))
+            val result = BitmapFactory.decodeFile(output.path)
+            assertEquals(Color.RED, result.getPixel(470, 540))
+            assertEquals(Color.BLUE, result.getPixel(600, 540))
+            result.recycle()
+        }
+    }
 }
