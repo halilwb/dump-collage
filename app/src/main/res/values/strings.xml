@@ -1,0 +1,71 @@
+<resources>
+    <string name="stamp_a4">Stamp · A4</string>
+    <string name="stamp_details">48 stamps · 6 × 8 · 26 × 30 mm</string>
+    <string name="stamp_layout">Stamp grid</string>
+    <string name="stamp_count">%1$d / %2$d stamps</string>
+    <string name="stamp_full">This A4 sheet holds 48 stamps; extra photos were not added.</string>
+    <string name="stamp_gesture">Each cell is 26 × 30 mm; the dashed guide is the 21 × 25 mm punch window. Drag or pinch a photo to frame it.</string>
+    <string name="grid_edge_hint">Grid: drag a white handle on photo %1$d to resize it on its own. Enlarged photos overlap their neighbours.</string>
+    <string name="undo">Undo</string>
+    <string name="redo">Redo</string>
+    <string name="swap">Swap</string>
+    <string name="swap_hint">Drag a photo onto another cell, or tap two cells to swap.</string>
+    <string name="import_skipped">Some photos could not be opened and were skipped.</string>
+    <string name="crop">Crop photo</string>
+    <string name="crop_selected">Crop photo %1$d</string>
+    <string name="apply_crop">Apply</string>
+    <string name="crop_horizontal">Left and right edges</string>
+    <string name="crop_vertical">Top and bottom edges</string>
+    <string name="crop_reset">Restore full photo</string>
+    <string name="tile_gesture">Photo %1$d: Drag to move; pinch to zoom.</string>
+    <string name="background">Background</string>
+    <string name="background_image">Choose background photo</string>
+    <string name="clear_background">Reset background</string>
+    <string name="spacing">Photo spacing: %1$d%%</string>
+    <string name="remove">Remove</string>
+    <string name="remove_confirm">Remove photo %1$d from the collage?</string>
+    <string name="lead_left">Left spotlight</string>
+    <string name="lead_top">Top spotlight</string>
+    <string name="filmstrip">Filmstrip</string>
+    <string name="random_layout">Random layout</string>
+    <string name="instagram" translatable="false">Instagram</string>
+    <string name="twitter" translatable="false">Twitter</string>
+    <string name="feed" translatable="false">Feed</string>
+    <string name="new_collage">New collage</string>
+    <string name="print_formats">For print</string>
+    <string name="screen_formats">For screens</string>
+    <string name="add_short">Add</string>
+    <string name="replace_short">Replace</string>
+    <string name="photo_border">Border</string>
+    <string name="border_width">Thickness: %1$d%% (0 = off)</string>
+    <string name="border_hex">Color (RRGGBB)</string>
+    <string name="layouts">Layout</string>
+    <string name="replace_draft">Replace the saved collage with a new one?</string>
+    <string name="start_new">Start new collage</string>
+    <string name="resume_draft">Resume last collage</string>
+    <string name="layout_choice">Layout: %1$s</string>
+    <string name="free">Free</string>
+    <string name="side_by_side">Side by side</string>
+    <string name="stacked">Stacked</string>
+    <string name="grid">Grid</string>
+    <string name="export_file">Export</string>
+    <string name="saving">Saving…</string>
+    <string name="saved">File saved</string>
+    <string name="export_error">Could not save. Check the photos and destination, then try again.</string>
+    <string name="save_png">Save PNG</string>
+    <string name="save_pdf">Save A4 PDF</string>
+    <string name="app_name" translatable="false">Dump Collage</string>
+    <string name="choose_canvas">Choose a canvas</string>
+    <string name="a4_portrait">A4 · Portrait</string>
+    <string name="a4_landscape">A4 · Landscape</string>
+    <string name="story">Story · 9:16</string>
+    <string name="square">Square post · 1:1</string>
+    <string name="wide">Wide post · 16:9</string>
+    <string name="back">Back to canvases</string>
+    <string name="preview">Canvas preview</string>
+    <string name="add_photo">Add photo</string>
+    <string name="change_photo">Change photo</string>
+    <string name="photo_number">Photo %1$d</string>
+    <string name="gesture_hint">Drag to move the selected photo. Pinch to resize it.</string>
+    <string name="photo_error">Could not open photo. Try another.</string>
+</resources>

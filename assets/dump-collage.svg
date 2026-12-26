@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256">
+  <title>Dump Collage</title>
+  <path fill="#FFF3E4" stroke="#302331" stroke-width="3" stroke-linejoin="round" d="M18,25V9Q18,7 20,7H39L46,14V25Z" />
+  <path fill="#FFAB95" d="M38,8V15H45Z" />
+  <path fill="#302331" d="M13,19H51Q58,19 58,26V43Q58,49 52,49H12Q6,49 6,43V26Q6,19 13,19Z" />
+  <path fill="#FFAB95" d="M12,25H24V28H12Z" />
+  <path fill="#F2B6CE" d="M50,25a2,2 0,1 0,0.01,0Z" />
+  <path fill="#FFF3E4" stroke="#302331" stroke-width="3" stroke-linejoin="round" d="M18,33H46L49,55Q49.3,58 46,58H18Q14.7,58 15,55Z" />
+  <path fill="#302331" d="M25,37H32C38,37 41,40.5 41,45.5S37.5,54 32,54H25ZM30,41.5V49.5H32C34.7,49.5 36,48 36,45.5S34.7,41.5 32,41.5Z" />
+</svg>
