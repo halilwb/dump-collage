@@ -48,7 +48,14 @@ export function draw(canvas,state,images,selected=-1,preview=false){
   if(canvas.width!==w || canvas.height!==h){canvas.width=w;canvas.height=h;}
   const ctx=canvas.getContext('2d');
   ctx.fillStyle=state.bg;ctx.fillRect(0,0,w,h);
-  if(state.background) cover(ctx,images.get(state.background),0,0,w,h);
+  if(state.background){
+    const img=images.get(state.background),blur=(state.blur||0)/100*Math.min(w,h)*.05;
+    if(blur>0){
+      const pad=Math.ceil(blur*2.5);
+      ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
+      ctx.filter=`blur(${blur}px)`;cover(ctx,img,-pad,-pad,w+pad*2,h+pad*2);ctx.restore();
+    }else cover(ctx,img,0,0,w,h);
+  }
   const boxes=frames(state,images);
   const order=state.photos.map((p,i)=>i);
   if(state.layout==='grid' && state.format!=='stamp') order.sort((a,b)=>state.photos[a].layer-state.photos[b].layer);

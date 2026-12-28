@@ -160,7 +160,7 @@ internal data class Draft(val format: CanvasFormat, val placement: Placement, va
 }
 
 internal data class CanvasBackground(val color: Int = android.graphics.Color.WHITE, val uri: String? = null,
-    val spacing: Int = 0)
+    val spacing: Int = 0, val blur: Int = 0)
 
 internal class DraftStore(context: Context) {
     private val prefs = context.getSharedPreferences("collage", Context.MODE_PRIVATE)
@@ -191,7 +191,8 @@ internal class DraftStore(context: Context) {
                 PhotoBorder(json.optInt("borderPercent").coerceIn(0, 10), json.optInt("borderColor", android.graphics.Color.WHITE)),
                 json.optInt("seed"),
                 CanvasBackground(json.optInt("backgroundColor", android.graphics.Color.WHITE),
-                    json.optString("backgroundUri").takeIf { it.isNotEmpty() }, json.optInt("spacing").coerceIn(0, 10)),
+                    json.optString("backgroundUri").takeIf { it.isNotEmpty() }, json.optInt("spacing").coerceIn(0, 10),
+                    json.optInt("backgroundBlur").coerceIn(0, 100)),
                 gridFrames, gridOrder)
         }.getOrNull()
     }
@@ -208,6 +209,7 @@ internal class DraftStore(context: Context) {
             .put("borderPercent", draft.border.percent).put("borderColor", draft.border.color)
             .put("seed", draft.seed).put("backgroundColor", draft.background.color)
             .put("backgroundUri", draft.background.uri).put("spacing", draft.background.spacing)
+            .put("backgroundBlur", draft.background.blur)
             .put("gridFrames", JSONArray().apply {
                 draft.gridFrames.forEach { frame ->
                     put(if (frame == null) JSONObject.NULL else JSONArray().apply {

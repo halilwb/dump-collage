@@ -93,7 +93,19 @@ private suspend fun drawCollage(context: Context, draft: Draft, canvas: Canvas, 
         }
         canvas.restore()
     }
-    draft.background.uri?.let { drawImage(CanvasPhoto(it), RectF(0f, 0f, 1f, 1f), true, PhotoBorder()) }
+    draft.background.uri?.let { uri ->
+        if (draft.background.blur > 0) {
+            val request = ImageRequest.Builder(context).data(uri).allowHardware(false)
+                .memoryCachePolicy(CachePolicy.DISABLED).size(1024).build()
+            val result = context.imageLoader.execute(request) as? SuccessResult ?: error("Unreadable photo")
+            val blurred = blurredBackground(result.drawable.toBitmap(), draft.background.blur, width, height)
+            val target = RectF(0f, 0f, width.toFloat(), height.toFloat())
+            val framing = CanvasPhoto(uri).framing(target, blurred.width.toFloat() / blurred.height, true)
+            canvas.drawBitmap(blurred, null, framing.image, paint)
+        } else {
+            drawImage(CanvasPhoto(uri), RectF(0f, 0f, 1f, 1f), true, PhotoBorder())
+        }
+    }
     draft.drawOrder().forEach { index ->
         drawImage(draft.photos[index], draft.frame(index), draft.placement != Placement.Free, draft.border)
     }

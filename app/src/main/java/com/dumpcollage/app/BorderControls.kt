@@ -47,6 +47,11 @@ internal fun BackgroundControls(background: CanvasBackground, tiled: Boolean, up
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.background), style = MaterialTheme.typography.titleLarge)
         Button(onClick = choose) { Text(stringResource(R.string.background_image)) }
+        if (background.uri != null) {
+            Text(stringResource(R.string.background_blur, background.blur))
+            Slider(value = background.blur.toFloat(), onValueChange = { update(background.copy(blur = it.roundToInt())) },
+                valueRange = 0f..100f, steps = 99)
+        }
         if (tiled) {
             Text(stringResource(R.string.spacing, background.spacing))
             Slider(value = background.spacing.toFloat(), onValueChange = { update(background.copy(spacing = it.roundToInt())) },

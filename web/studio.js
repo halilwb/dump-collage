@@ -4,7 +4,7 @@ import {load,save} from './storage.js';
 const $=id=>document.getElementById(id);
 const preview=$('preview'), images=new Map(), blobs=new Map();
 const past=[],future=[];
-const blank=()=>({format:'square',layout:'grid',photos:[],bg:'#ffffff',background:null,gap:0,border:0,ink:'#ffffff',seed:123});
+const blank=()=>({format:'square',layout:'grid',photos:[],bg:'#ffffff',background:null,blur:0,gap:0,border:0,ink:'#ffffff',seed:123});
 let state=blank(),selected=-1,swapFrom=null,boxes=[],revision=0;
 const current=()=>state.photos[selected];
 const stamp=()=>state.format==='stamp';
@@ -144,6 +144,7 @@ function render(){
   $('layout').disabled=stamp();$('shuffle').hidden=stamp() || state.layout!=='random';
   $('gap').disabled=stamp() || free();
   for(const key of ['gap','border','bg','ink']) $(key).value=state[key];
+  $('blur').value=state.blur??0;$('blur').disabled=!state.background;
   $('clearBg').hidden=!state.background;
   $('undo').disabled=!past.length;$('redo').disabled=!future.length;
   $('pdf').hidden=!['portrait','stamp','landscape'].includes(state.format);
@@ -172,7 +173,7 @@ function render(){
 }
 function photoControls(){return free()?[['zoom','size'],['x','cx'],['y','cy']]:[['zoom','zoom'],['x','x'],['y','y']];}
 for(const id of ['zoom','x','y']) $(id).onchange=()=>change(()=>current()[photoControls().find(pair=>pair[0]===id)[1]]=Number($(id).value));
-for(const id of ['bg','ink','border','gap']) $(id).onchange=()=>change(()=>state[id]=$(id).type==='range'?Number($(id).value):$(id).value);
+for(const id of ['bg','ink','border','gap','blur']) $(id).onchange=()=>change(()=>state[id]=$(id).type==='range'?Number($(id).value):$(id).value);
 $('swap').onclick=()=>{swapFrom=swapFrom===null?selected:null;render();if(swapFrom!==null)note('Takas için ikinci fotoğrafı seç.');};
 function resetFrames(){for(const photo of state.photos){photo.frame=null;photo.layer=0;}}
 $('remove').onclick=()=>change(()=>{state.photos.splice(selected,1);resetFrames();});

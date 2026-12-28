@@ -8,7 +8,7 @@ Dump Collage, baskı ve sosyal medya için bir Android kolaj editörüdür. Alt 
 
 **Yerleşim** panelinde ayrıca *Solda vurgu*, *Üstte vurgu*, *Film şeridi* ve *Rastgele düzen* bulunur. Rastgele düzene yeniden dokunmak yeni bir dağılım üretir; sonuç taslakta saklanır. Rastgele düzen deneme akışı için [PhotoCollage](https://github.com/adrienverge/PhotoCollage), bölmeli şablon seçenekleri için [PuzzleView](https://github.com/wuapnjie/PuzzleView) incelendi.
 
-**Arka plan** ile bir renk veya galeri fotoğrafı seçebilirsiniz. Şablon tüm tuvali kaplıyorsa *Fotoğraflar arası boşluk* ayarını artırarak arka planı görünür kılabilirsiniz. Bir fotoğrafı kaldırmak için küçük önizlemesini seçip **Kaldır**’a dokunun; orijinal dosya galeride kalır.
+**Arka plan** ile bir renk veya galeri fotoğrafı seçebilirsiniz. Şablon tüm tuvali kaplıyorsa *Fotoğraflar arası boşluk* ayarını artırarak arka planı görünür kılabilirsiniz. Arka plan fotoğrafını **Arka plan bulanıklığı** kaydırıcısıyla %0–100 arasında bulanıklaştırabilirsiniz; ayar taslakta, önizlemede ve PNG/PDF çıktısında korunur. Bir fotoğrafı kaldırmak için küçük önizlemesini seçip **Kaldır**’a dokunun; orijinal dosya galeride kalır.
 
 Serbest düzende fotoğrafa dokunup **Fotoğrafı kırp** seçeneğini açın. Yatay ve dikey aralıklarla dört kenarı ayarlayın ve **Uygula**’ya dokunun. Şablonlarda doğrudan hücrede sürükleyebilir veya iki parmakla yakınlaştırabilirsiniz; komşu hücreler ve orijinal dosya değişmez.
 
@@ -23,7 +23,3 @@ Küçük önizlemeye **uzun basınca** o fotoğraf için kaldırma onayı açıl
 ## Çalıştırma
 
 Projeyi Android Studio'da açıp Gradle senkronizasyonundan sonra `app` modülünü Android 6.0 veya üstü bir cihazda ya da emülatörde çalıştırın. Komut satırından debug APK oluşturmak için JDK 17 ve Android SDK Platform 35 kurulu ortamda `./gradlew assembleDebug` komutunu kullanın.
-
-## Planlanan özellikler
-
-- Bulanıklaştırılabilen arka plan fotoğrafı.

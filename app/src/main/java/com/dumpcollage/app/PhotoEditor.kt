@@ -278,9 +278,7 @@ internal fun PhotoEditor(draft: Draft, modifier: Modifier, onChange: (Draft) -> 
                         }))
             ) {
                 draft.background.uri?.let { uri ->
-                    SubcomposeAsyncImage(model = uri, contentDescription = stringResource(R.string.background),
-                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
-                        error = { Text(stringResource(R.string.photo_error)) })
+                    BackgroundImage(uri, draft.background.blur, format, Modifier.fillMaxSize())
                 }
                 if (photos.isEmpty() && draft.background.uri == null) {
                     FilledTonalButton(modifier = Modifier.align(Alignment.Center), onClick = {

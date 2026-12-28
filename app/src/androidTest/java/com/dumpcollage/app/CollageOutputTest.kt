@@ -143,7 +143,7 @@ class CollageOutputTest {
         val red = photo(Color.RED)
         val green = photo(Color.GREEN)
         val draft = Draft(CanvasFormat.Square, Placement.RandomTiles, List(5) { red }, seed = 123,
-            background = CanvasBackground(uri = green.uri, spacing = 5))
+            background = CanvasBackground(uri = green.uri, spacing = 5, blur = 35))
         DraftStore(context).save(draft)
         val restored = checkNotNull(DraftStore(context).read())
         assertEquals(draft, restored)
@@ -156,6 +156,28 @@ class CollageOutputTest {
             assertEquals(frame, restored.frame(index))
             assertEquals(Color.RED, bitmap.getPixel((1080 * frame.centerX()).toInt(), (1080 * frame.centerY()).toInt()))
         }
+        bitmap.recycle()
+    }
+
+    @Test fun blurredBackgroundSoftensEdgesAndSurvivesRestore() = runBlocking {
+        val file = File.createTempFile("split", ".png", context.cacheDir)
+        val source = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+        source.eraseColor(Color.RED)
+        android.graphics.Canvas(source).drawRect(50f, 0f, 100f, 100f, android.graphics.Paint().apply { color = Color.BLUE })
+        file.outputStream().use { source.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        source.recycle()
+        val draft = Draft(CanvasFormat.Square, Placement.Grid, emptyList(),
+            background = CanvasBackground(color = Color.WHITE, uri = Uri.fromFile(file).toString(), blur = 100))
+        DraftStore(context).save(draft)
+        val restored = checkNotNull(DraftStore(context).read())
+        assertEquals(draft, restored)
+        val output = File(context.cacheDir, "blurred-background.png")
+        exportCollage(context, restored, false, Uri.fromFile(output))
+        val bitmap = BitmapFactory.decodeFile(output.path)
+        val center = bitmap.getPixel(540, 540)
+        val red = Color.red(center)
+        val blue = Color.blue(center)
+        assertTrue("Expected blended colors at the split, got red=$red blue=$blue", red in 40..215 && blue in 40..215)
         bitmap.recycle()
     }
 

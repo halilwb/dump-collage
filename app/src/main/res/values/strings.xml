@@ -22,6 +22,7 @@
     <string name="background_image">Choose background photo</string>
     <string name="clear_background">Reset background</string>
     <string name="spacing">Photo spacing: %1$d%%</string>
+    <string name="background_blur">Background blur: %1$d%%</string>
     <string name="remove">Remove</string>
     <string name="remove_confirm">Remove photo %1$d from the collage?</string>
     <string name="lead_left">Left spotlight</string>
